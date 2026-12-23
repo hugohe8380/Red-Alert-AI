@@ -78,7 +78,7 @@ const {step,options,basic,observe,tally}=new Function(read('engine.js')+'\n'+rea
 function opening(seed){
   const s=detachment(seed,0)
   while(s.n<30)advance(s,2,frozen.q)
-  if(seed===8001)assert.equal(s.units[2].hp,130)
+  assert.equal(s.units[2].hp,seed===8001?130:220)
   assert.equal(observe(s),seed===8001?'111':'101')
   assert.equal(bestIndex(frozen.q[observe(s)]),2)
   return [0,2].map(action=>{
@@ -95,4 +95,15 @@ function opening(seed){
 assert.deepEqual(opening(8001),[[3,0],[0,1]])
 assert.deepEqual(opening(8037),[[0,1],[3,0]])
 console.log('Verified the opening scenarios and frozen choices at 3 seconds.')
+}
+
+{
+  const rows=read('evaluation.csv').trim().split('\n').slice(1).map(line=>line.split(',').map(Number))
+  for(const [stage,example,total] of [[0,[3,7],[362,352]],[2,[7,3],[420,197]]]){
+    const games=rows.filter(row=>row[1]===1&&row[2]===stage)
+    assert.equal(games.length,60)
+    const sum=group=>[10,9].map(i=>group.reduce((a,row)=>a+row[i],0))
+    assert.deepEqual(sum(games.filter(row=>row[0]===8037)),example)
+    assert.deepEqual(sum(games),total)
+  }
 }

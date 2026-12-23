@@ -9,7 +9,7 @@ function line(a,b,color,width=2){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()
 }
 function drawMoment(){
-  const s=detachment(8001,0)
+  const s=detachment(8037,0)
   while(s.n<30)advance(s,2,frozen.q)
   c.save()
   c.scale(2,2);c.translate(-180,-160)

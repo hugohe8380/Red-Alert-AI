@@ -66,3 +66,12 @@ h1{font-size:clamp(33px,4.27vw,62px)}.ladder,.chain{display:grid;grid-template-c
 @media(max-width:375px){.callout{font-size:10px}.outcome td,.outcome th{padding-inline:2px;font-size:12px}}
 
 .intro p{text-wrap:pretty}
+.intro h1{font-size:clamp(28px,3.61vw,51px);line-height:1.31;margin:18px 0;letter-spacing:-.055em}
+.intro .game-title{display:block;font:bold .66em/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.02em;margin:0 0 10px}
+.opening .report{display:grid;grid-template-columns:1fr 1fr;gap:7px 0;text-align:center}
+.report div{display:flex;align-items:center;justify-content:center;gap:14px;color:#eff4f3;font-size:15px}
+.report div+div{border-left:1px solid #456069}
+.report strong{font:bold 26px/1.2 Consolas,monospace;color:#ffba97;white-space:nowrap}
+.report div+div strong{color:#90e5ce}
+.report small{grid-column:1/-1;color:#cadad9;font-size:12px;line-height:1.6}
+@media(max-width:800px){.intro h1{font-size:clamp(24px,8.65vw,47px)}.intro .game-title{font-size:.74em}.report div{gap:8px;font-size:13px}.report strong{font-size:20px}.report small{font-size:11px}}

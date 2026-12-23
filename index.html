@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>红警 2 坦克战｜AI 怎样学会进退？｜Hugo 的研究笔记</title>
+<title>红警 2｜同样的坦克，高手和菜鸟的战损比为什么差这么多？｜Hugo 的研究笔记</title>
 <meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
-<link rel="stylesheet" href="paper.css?v=13">
+<link rel="stylesheet" href="paper.css?v=15">
 </head>
 <body>
 <header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
@@ -14,30 +14,34 @@
 <div class="width lead">
 <div class="intro">
 <div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏　 ·　 策略学习</div>
-<h1><span>红警 2</span> 坦克战<br>残血了，该撤吗<span>？</span></h1>
-<p>在这场《红色警戒 2》模拟对局中，你和对手各有 7 辆犀牛坦克。开局才 3 秒，蓝方前排一辆就挨了三炮，只剩三成血，主炮还在装填。</p>
-<p>现在让前排往后退，能不能保住它？还是该顶住这一秒，让后排赶上来一起开火？</p>
-<a class="read" href="#start">看看两种选择的结果 <strong>↓</strong></a>
+<h1><span class="game-title">红警 2 坦克战</span>同样的坦克，<br>高手和菜鸟的战损比<br>为什么差这么多<span>？</span></h1>
+<p>《红色警戒 2》里，双方各有 7 辆犀牛坦克。一局打完，你只击毁了 3 辆，自己却全军覆没。换个指挥，同样的开局，怎么就能只损失 3 辆，全歼对手？</p>
+<a class="read" href="#start">从交火的第 3 秒看起 <strong>↓</strong></a>
 </div>
 <figure class="opening">
-<div class="fighead"><b>战场定格　 /　 开局 8001</b><span>00:03.0</span></div>
-<div class="battle-still"><canvas id="moment" width="1280" height="720" role="img" aria-label="模拟对局第 3 秒。左侧蓝方前排第三辆坦克剩余生命 130，正在装填。右侧红方仍有七辆坦克。"></canvas><span class="callout"><output>130 / 400</output>　装填中</span></div>
-<figcaption>模拟对局　·　左蓝右红，黄圈标出受伤的坦克。</figcaption>
+<div class="fighead"><b>模拟战场　 /　 开局 8037</b><span>00:03.0</span></div>
+<div class="battle-still"><canvas id="moment" width="1280" height="720" role="img" aria-label="模拟对局第 3 秒，双方各有七辆坦克。黄圈中的蓝方坦克剩余生命 220，正在装填。"></canvas><span class="callout"><output>220 / 400</output>　装填中</span></div>
+<figcaption class="report">
+<div><span>就近攻击</span><strong>3 ∶ 7</strong></div><div><span>学习进退</span><strong>7 ∶ 3</strong></div>
+<small>同一开局的两次模拟　·　蓝方击毁数 ∶ 蓝方损失数</small>
+</figcaption>
 </figure>
 </div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">引子　该不该撤</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
+<aside><strong>研究目录</strong><a href="#start">引子　战损比为何悬殊</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
 <article>
-<section id="start"><label>引子　 /　 同一秒，两种选择</label>
-<h2>把时间拨回第 3 秒</h2>
-<p>我把刚才的局面保存下来，接着打了两遍。第一遍，蓝方继续向前集火。第二遍，我让正在装填的前排坦克趁这段空当往后退，这就是常说的“拉扯”。两遍只改这一秒的命令，从第 4 秒起都继续推进集火。</p>
-<p>刚到第 4 秒时，两边都还是 7 辆，看不出哪条命令更好。又过了一秒，继续推进的蓝方和红方各剩 6 辆。后撤的那一局，蓝方已经损失 2 辆，红方却全都还在。</p>
-<p>打到最后，继续推进的蓝方赢了。可把坦克的起始位置稍微挪动，再试一次，结果恰好反了过来。</p>
+<section id="start"><label>引子　 /　 从战损比看指挥</label>
+<h2>差距是从哪一秒开始的？</h2>
+<p>看高手打红警，最让我好奇的是，明明大家的坦克一样贵，打完一仗，他手里怎么还能剩下这么多车？我用模拟器重放了同一个开局，固定双方的车型、数量、位置和红方的打法，只换蓝方的指挥方式。</p>
+<p>让每辆坦克各打离自己最近的目标，蓝方击毁 3 辆，损失 7 辆。换成会集火、能选择进退时机的指挥程序，蓝方击毁 7 辆，只损失 3 辆。<b>这里的战损比按“击毁敌车数 ∶ 损失己方车数”来读。</b>这两份战报来自程序模拟，高手和菜鸟的差距是我想研究的现象。</p>
+<h3>如果只改一秒的命令呢？</h3>
+<p>两套指挥程序整场都在做不同的选择，光看结果，很难说是哪一步起了作用。看看开头黄圈里的车。第 3 秒，它还在装填。留在前线，下一炮可能更快打出去。趁装填往后退，又可能让对方一时够不着它。这种利用装填空当调整距离的操作，玩家叫它“拉扯”。</p>
+<p>我把这一刻保存下来，试了两条命令。一遍继续推进集火，一遍让装填中的前排后撤。从第 4 秒起，两遍都恢复推进集火。在 8037 号开局，退这一下让蓝方反败为胜。换到 8001 号开局，前排有辆车只剩三成血，看起来更该退，结果恰好相反。</p>
 <figure class="outcome">
-<table><thead><tr><th>第 3 秒的命令</th><th>开局 8001</th><th>开局 8037</th></tr></thead>
-<tbody><tr><th scope="row">继续推进</th><td class="blue-win">蓝方剩 3 辆</td><td class="red-win">红方剩 1 辆</td></tr>
-<tr><th scope="row">装填时后撤</th><td class="red-win">红方剩 1 辆</td><td class="blue-win">蓝方剩 3 辆</td></tr></tbody></table>
-<figcaption>只列出终局还留在场上的坦克。两局都由蓝方对阵只攻击最近目标的红方。</figcaption></figure>
+<table><thead><tr><th>第 3 秒的命令</th><th>开局 8037</th><th>开局 8001</th></tr></thead>
+<tbody><tr><th scope="row">继续推进</th><td class="red-win">红方剩 1 辆</td><td class="blue-win">蓝方剩 3 辆</td></tr>
+<tr><th scope="row">装填时后撤</th><td class="blue-win">蓝方剩 3 辆</td><td class="red-win">红方剩 1 辆</td></tr></tbody></table>
+<figcaption>这次只改第 3 到第 4 秒的命令。表中列出终局存活的坦克，与首页整场更换指挥方式的实验分开计算。</figcaption></figure>
 <p>我原本想给坦克写一条简单的命令，开过炮就退，装好弹再回来。但这两局让我换了个问法。</p>
 <blockquote>如果一条命令在不同局面下会带来相反的结果，能不能让 AI 自己从交手的经历中学会，什么时候该退，什么时候该进？</blockquote>
 </section>
@@ -117,6 +121,9 @@
 <div class="rank"><span>固定拉扯</span><div><i style="width:90%"></i></div><b>3,600</b></div>
 <figcaption>橙色为网站展示的第三代模型。固定拉扯始终下达拉扯口令，是否倒车仍由每辆车的装填和距离条件决定。</figcaption></figure>
 <p>只看胜负，AI 对就近攻击的红方 60 场全胜。再看每场剩下多少兵力，结果就不同了。与固定推进相比，AI 场均多得 675。与固定拉扯相比，AI 场均少得 255。对照同一个开局，AI 有 <b>11 场更好、25 场持平、24 场更差</b>。</p>
+<h3>回到开头，战损比还差那么多吗？</h3>
+<p>把 60 个测试开局的击毁数和损失数分别加起来，就近攻击组共击毁 362 辆、损失 352 辆，平均每损失一辆能击毁 <b>1.03 辆</b>。学习进退组共击毁 420 辆、损失 197 辆，这个数字升到了 <b>2.13 辆</b>。</p>
+<p>开头那局的反差尤其大。放到整批开局里，差距依然存在，但其中也有集火、火力分配和拉扯动作的贡献。固定拉扯组的场均净值更高，说明仅凭漂亮的战损比，还不能把优势全部归给 AI 学会了挑时机。</p>
 <h3>换一串随机数，结果会变吗？</h3>
 <p>训练中，先试哪条口令取决于随机数。我保留训练开局和顺序，只换探索用的随机种子，从空表再练四次。下面五张表都在第 600 场冻结，用同一批测试开局评分。</p>
 <table><thead><tr><th>探索种子</th><th>场均净值</th><th>与固定拉扯相比</th></tr></thead>
@@ -169,7 +176,7 @@
 <script src="model.js?v=11"></script>
 <script src="armor.js?v=9"></script>
 <script src="vehicles.js?v=9"></script>
-<script src="moment.js?v=13"></script>
+<script src="moment.js?v=15"></script>
 <script src="learning.js?v=12"></script>
 <script src="paper.js?v=13"></script>
 </body></html>
