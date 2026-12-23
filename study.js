@@ -34,14 +34,14 @@ function wire(fn){
   const calc=()=>fn(...Array.from(sliders,e=>{ $(e.id+'Val').textContent=e.value;return +e.value }))
   sliders.forEach(e=>e.oninput=calc);calc()
 }
-$('eco').innerHTML=intro(2,'经济沙盘','两辆灰熊离队后，正面平均多亏 790。估算一次袭矿，看看能不能补回这笔钱。')+
+$('eco').innerHTML=intro(3,'经济沙盘','固定推进策略下，两辆灰熊离队后正面平均多亏 790。估算一次袭矿，看看能不能补回这笔钱。')+
 `<div class="columns"><article class="card"><h2>08 · 先占节点，再谈打架</h2><p>把油井当作持续现金流和建筑支点。中立首占有一次性收入，但抢点、守点都要成本。拉中抢矿也需要判断能守多久。</p></article>
 <article class="card"><h2>月亮 3 · 打你的账本</h2><p>骚扰矿区会让对手停采、补车、分兵。打彩矿要看对手本来能采到多少，不能把整片矿的标价都算成战果。</p></article></div>
 <div class="tabs" id="ecoTabs"></div><article class="card" id="account"></article>
 <p>两种风格来自课程作业提供的战术笔记，作为可检验的假设。金额是示例参数，未按特定游戏版本校验。人物没有参与模型训练或背书。</p>`
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US')
 const accounts=[
- ['两辆灰熊袭矿',[['对手停采时间',0,60,18,'秒'],['侧翼损失',0,2,0,'辆']],(t,n)=>[['对手少采',t*50],['灰熊损失',-700*n],['正面平均代价',-790]],'分兵比集中多赚的金额','假设对手每秒净采 50，两辆灰熊只干扰采矿。正面代价来自正文的 30 组配对模拟，实际每局不同。负数表示分兵更亏。'],
+ ['两辆灰熊袭矿',[['对手停采时间',0,60,18,'秒'],['侧翼损失',0,2,0,'辆']],(t,n)=>[['对手少采',t*50],['灰熊损失',-700*n],['正面平均代价',-790]],'分兵比集中多赚的金额','假设对手每秒净采 50，两辆灰熊只干扰采矿。正面代价来自固定推进的 30 组配对模拟，和第四代的学习策略不同。负数表示分兵更亏。'],
  ['抢中立油井',[['持有时间',0,15,5,'分钟'],['额外守点成本',0,3000,800,'元']],(t,c)=>[['首次占领',1000],['持续收入',Math.floor(t*60/6.67)*20],['工程师',-500],['守点',-c]],'净收益','每满 6.67 秒结算 20。这里按整次结算，所以五分钟的持续收入略低于按每分钟 180 估算的结果。建筑延伸和阻断对手收入另计。'],
  ['打矿车',[['车上矿物价值',0,2000,2000,'元'],['停工时间',0,90,30,'秒'],['额外防御',0,2000,500,'元']],(x,t,c)=>[['重建矿车',1400],['未交货物',x],['停工少采',50*t],['额外防御',c]],'对手资金缺口','假设每秒净采 50，停工只算下一趟起的损失。防御投入仍形成资产，资金缺口不能直接等同于永久损失。'],
  ['打彩矿',[['破坏宝石',0,100,40,'块'],['对手原可采到',0,100,75,'%'],['突袭成本',0,3000,900,'元']],(x,p,c)=>[['阻断预计收入',x*50*p/100],['己方代价',-c]],'相对经济收益','假设宝石每块 50 且不再生。对手原本就采不到的部分不计入收益。'],
@@ -55,44 +55,6 @@ function renderAccount(i){
     $('bill').innerHTML=bars(rows.map(([k,x])=>[k,Math.abs(x),money(x)]),Math.max(1,...rows.map(r=>Math.abs(r[1]))))+'<div class="note">'+result+'<strong class="big">'+money(rows.reduce((sum,r)=>sum+r[1],0))+'</strong></div>'
   })
 }
-$('learn').innerHTML=intro(3,'战略学习扩展实验','让一个从零开始的指挥官，在七回合内学会争中、分兵和选择决战时机。')+
-`<article class="card"><h2>策略学习 · Q-Learning</h2>
-<p>蓝方在控点型与袭矿型对手之间交替练习。每回合读取局势，在六种行动中选一项。每个动作的 Q 值记录它在相似局面下可能带来的长期回报。</p>
-<div class="row"><label>中路每回合补给<select id="map"><option value="1">低 · 1</option><option value="2">中 · 2</option><option value="3">高 · 3</option></select></label>
-<label>训练局数<select id="count"><option>500</option><option selected>5000</option><option>20000</option></select></label>
-<button class="primary" id="train">开始训练</button><span id="progress" role="status"></span></div>
-<div id="report"></div>
-<details open><summary>训练规则与评价方法</summary>
-<p><b>状态</b>　中路收益、比赛阶段、基地是否保留、兵力领先与否、中路归属。双方初始兵力 8，防线 10，基地每回合补 3。每次交锋各有 0 至 2 的随机战力波动。</p>
-<p><b>动作</b>　抢中持续补兵，堵中加 3 临时防御并能阻止袭矿。双线袭矿让当前战力减 3，若得手则对手兵力与收入各减 1。收兵可补 2。正面推进按战力差扣除防线。卖基地立即增兵 5 并推进，此后失去基地补给，再选等同普通推进。</p>
-<p><b>回报</b>　局势分 = 5 × 防线差 + 兵力差。防线归零立即决胜，胜负分定为 ±60，否则第七回合按局势分判胜。每步奖励为分差变化的 0.1 倍，终局胜负再加减 10，平局不加分。</p>
-<p><b>更新</b>　以 28% 概率随机探索。学习目标为即时奖励加下一局面最高 Q 值的 90%，终局只看奖励。每次把旧估值向目标移动 15%。信息压缩会让不同局面共用同一个估值，训练更久也可能退步。</p>
-<p><b>测试</b>　固定训练种子 104。每隔 10% 进度冻结策略，用种子 80000–80199 测 200 局，两个对手各半。另按每种对手各测 200 局。胜率 = 胜场 ÷ 全部场次，平局不算胜。对手按规则行动，含 16% 随机探索。这里只能检验模拟规则内的表现。</p></details></article>
-<article class="card"><h2>研究边界与资料</h2>
-<p>课程第 33 章第 153–156 页提出的四个问题，对应本站的战场状态、动作价值、对手变化和效果评估。战场直接读取单位状态，没有从视频像素识别。这里用表格存储动作价值，不需要神经网络。</p>
-<p>关于红警 08 和月亮 3 的战术描述来自提供的笔记，未取得对局录像，也未进行选手模仿学习。要验证这些假设，需要按地图、阶段和经济差标注多场录像，分开记录可见行动与推测意图，按整场划分训练和测试数据。</p>
-<p>算法延伸阅读　<a class="redtext" href="https://doi.org/10.1007/BF00992698" target="_blank" rel="noopener">Watkins & Dayan · Q-learning ↗</a></p></article>`
-function curve(values){
-  let points=values.map((v,i)=>[42+i*51,179-v*1.55])
-  return `<svg viewBox="0 0 540 215" class="curve" aria-label="测试胜率曲线">${[0,50,100].map(v=>'<path stroke="#dee1e3" d="M40 '+(179-v*1.55)+'h480"/><text fill="#607183" font-size="12" y="'+(183-v*1.55)+'">'+v+'%</text>').join('')}
-  <polyline fill="none" stroke="#d9342b" stroke-width="3" points="${points.join(' ')}"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="#d9342b"/><text text-anchor="middle" x="${x}" y="${y-9}" font-size="12">${values[i]}</text><text x="${x}" y="203" font-size="11" text-anchor="middle">${(i+1)*10}%</text>`).join('')}</svg>`
-}
-$('train').onclick=()=>{
-  const count=+$('count').value,map=+$('map').value
-  $('report').innerHTML='';$('progress').textContent='正在本地训练与评估…'
-  $('train').disabled=true
-  setTimeout(()=>{
-    const {curve:values,first,scores,log}=train(count,map)
-    $('progress').textContent='已完成 '+count+' 局 · 中路补给 '+map
-    $('train').disabled=false
-    const rows=scores.map(({wins,draw},i)=>[['随机行动','控点规则','学习后','学习后对控点','学习后对袭矿'][i],wins/2,wins/2+'%'])
-    const best=first.indexOf(Math.max(...first))
-    $('report').innerHTML=`<div class="columns"><div><h3>测试胜率随训练进度变化</h3>${curve(values)}<small>横轴为已完成的训练比例，纵轴为胜率。</small></div><div><h3>每组 200 局 · 蓝方胜率</h3>${bars(rows)}</div></div>
-    <div class="note">学习后混合测试取得 ${scores[2].wins} 胜、${scores[2].draw} 平、${200-scores[2].wins-scores[2].draw} 负。相对控点规则的胜率变化为 ${(scores[2].wins-scores[1].wins)/2} 个百分点。训练过程最高测试胜率为 ${Math.max(...values)}%，最后一次为 ${values.at(-1)}%。</div>
-    <h3>开局 Q 值 · 首选${orders[best]}</h3><p>${first.map((x,i)=>orders[i]+' '+x.toFixed(2)).join('　')}</p>
-    <details><summary>逐回合复盘 · 学习策略对控点型，种子 80000</summary>${log.map(n=>'<p>第 '+n.round+' 回合　蓝方'+orders[n.a]+'，红方'+orders[n.b]+'。兵力 '+n.army.join(' ∶ ')+'，防线 '+n.hp.join(' ∶ ')+'，中路'+['中立','归蓝方','归红方'][n.mid+1]+'。</p>').join('')}</details>`
-  },60)
-}
 function route(){
   const id=['battle','eco','learn'].find(k=>location.hash==='#'+k)||'battle'
   playing=false;$('screen').classList.remove('large');update()
@@ -102,3 +64,51 @@ function route(){
   scrollTo(0,0)
 }
 window.onhashchange=route;route()
+$('learn').innerHTML=intro(2,'训练与验证','先让蓝方学进退，再冻结战术，比较不同分兵方案。测试时不再调整参数。')+
+`<article class="card"><h2>在这台设备上复现实验</h2>
+<p>从空白 Q 表开始，跑 600 场战术训练。再用 60 个不同开局，各跑集中、派一辆和派两辆。最后用另外 60 个开局，比较四代和一条简单规则。</p>
+<div class="row"><button id="retrain" class="primary">重新训练并测试</button><span id="progress" role="status">当前使用随论文发布的模型</span></div>
+<progress id="bar" max="1080" value="0" hidden></progress></article>
+<article class="card"><h2>如何选择侧翼兵力</h2>
+<p>每派一辆车，按严防、普通、空虚分别阻断 4、16、24 秒采矿，单车损失概率分别假设为 75%、25%、5%。每秒 50，侧翼损失每辆扣 700。表内是训练方案的平均总净值，蓝色为最高值。</p>
+<div id="payoff"></div></article>
+<article class="card"><h2>未参与训练的开局 · 场均净值</h2><p>数字越高越好。前三代与不退对照全员留在正面。第四代的总净值包含假设的侧翼收支。</p>
+<div id="scores"></div><div class="row"><a href="#battle" class="outline" id="watch">查看第四代决策 ↗</a><a class="outline" href="evaluation.csv" download id="save">下载测试明细 ↓</a></div>
+<details><summary>训练用到了哪些信息？</summary><p>每秒读取一次数量优劣、蓝方残血车数（0、1、至少 2）、蓝方是否还剩四辆或更少，共 12 种状态。残血线是 120。每次可选推进集火、掩护撤退、就近分火。更新目标为本秒净交换变化加下个状态最大估值的 95%，终局只用实际变化。探索概率从 65% 逐渐降至约 10%。</p>
+<p>训练开局为 1000–1599，分兵比较为 3000–3059，最后测试为 8000–8059。每次都用相同种子，复跑用于核验结果。侧翼收支按假设计算，只有正面实际跑战斗模拟。</p></details></article>`
+function matrix(names,cols,data,highlight){
+  return '<table><thead><tr><th>方案</th>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+data.map((row,i)=>'<tr><td>'+names[i]+'</td>'+row.map((v,j)=>'<td class="'+(highlight&&j===bestIndex(row)?'bluetext':'')+'">'+Math.round(v).toLocaleString('en-US')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function displayResults(total,byZone){
+  $('payoff').innerHTML=matrix(zones,['集中','派一辆','派两辆'],model.returns,true)
+  $('scores').innerHTML=matrix([...stages,'不退对照'],[...zones,'平均'],total.map((x,i)=>[...byZone.map(r=>r[i]),x]))
+}
+displayResults(frozen.totals,frozen.byZone)
+$('watch').onclick=()=>{$('generation').value='3';syncGeneration()}
+let download
+$('retrain').onclick=()=>{
+  const btn=$('retrain'),status=$('progress'),bar=$('bar')
+  if(location.protocol==='file:'){status.textContent='请在已发布的网站上重新训练。离线仍可使用预训练模型。';return}
+  btn.disabled=true;bar.hidden=false;bar.value=0
+  status.textContent='正在创建空白 Q 表…'
+  const worker=new Worker('worker.js')
+  const finish=()=>{worker.terminate();btn.disabled=false;bar.hidden=true}
+  worker.onerror=()=>{finish();status.textContent='训练未完成，原模型已保留。请刷新后再试。'}
+  worker.onmessage=({data})=>{
+    if(data.result){
+      model=data.model
+      const {total,byZone,csv}=data.result
+      displayResults(total,byZone)
+      if(download)URL.revokeObjectURL(download)
+      download=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
+      $('save').href=download
+      status.textContent='训练和测试完成。战场已载入本次模型。'
+      if(gen()>=2)reset()
+      finish()
+    }else{
+      bar.value=data.done
+      status.textContent=data.done<600?'战术训练 '+data.done+' / 600':data.done<780?'分兵比较 '+(data.done-600)+' / 180':'策略已冻结，正在测试…'
+    }
+  }
+  worker.postMessage('start')
+}

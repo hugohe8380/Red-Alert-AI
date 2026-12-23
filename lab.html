@@ -2,16 +2,16 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实际体验 · 红警 AI 实验室 · Hugo</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 </head><body>
 <header><div class="wrap top">
 <a class="brand" href="./"><svg viewBox="0 0 54 40" width="49" fill="currentColor"><path d="M8 14h7l4-8h15l4 5h14v4H38l-1 4H5zM5 21h36l6 6-6 8H8L1 27z"/><path fill="white" d="M9 25h30l-2 5H11z"/><path d="M14 24h3v7h-3zm9 0h3v7h-3zm9 0h3v7h-3z"/></svg>← 研究正文</a>
-<nav><a href="#battle">战场实验</a><a href="#eco">经济沙盘</a></nav>
+<nav><a href="#battle">战场实验</a><a href="#learn">训练与验证</a><a href="#eco">经济沙盘</a></nav>
 <a class="author" href="https://github.com/hugohe8380/Red-Alert-AI" target="_blank" rel="noopener"><i data-i="git"></i> Hugo <i data-i="arrow"></i></a>
 </div></header>
 <main class="wrap">
 <section id="battle">
-<div class="heading"><div><div class="kicker">EXPERIMENT 01</div><h1>坦克微操对决</h1><p>蓝方在左，红方在右。普通级数据，车辆为示意绘图。</p></div>
+<div class="heading"><div><div class="kicker">EXPERIMENT 01</div><h1>同一场战斗，四代指挥官</h1><p>蓝方指挥灰熊，红方指挥犀牛。切换代数，重放同一开局。车辆为示意绘图。</p></div>
 <button class="outline" id="guide"><i data-i="book"></i> 操作指南</button></div>
 <div class="lab">
 <div class="screen" id="screen">
@@ -30,7 +30,13 @@
 </div></div>
 <aside class="card panel">
 <h2><i data-i="sliders"></i>指挥面板<span class="stripe"></span></h2>
-<select id="setup" aria-label="实验编组"><option value="budget">同预算 · 灰熊 9 对犀牛 7</option><option value="number">同数量 · 灰熊 10 对犀牛 10</option><option value="rhino">镜像 · 犀牛 10 对 10</option><option value="grizzly">镜像 · 灰熊 10 对 10</option></select><div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
+<select id="generation" aria-label="蓝方指挥官">
+<option value="0">第 1 代 · 就近攻击</option><option value="1">第 2 代 · 固定微操</option><option value="2" selected>第 3 代 · 学习进退</option><option value="3">第 4 代 · 学习分兵</option><option value="-1">自定义策略 / 手动指挥</option></select>
+<div id="researchControls">
+<div class="row"><label>测试开局<select id="seed"></select></label></div>
+<label id="zoneLine" hidden>矿区防守<select id="zone"><option value="0">严防</option><option value="1" selected>普通</option><option value="2">空虚</option></select></label>
+<div id="command"></div><a class="redtext" href="#learn">查看训练与测试结果 ↗</a></div>
+<div id="custom" hidden><select id="setup" aria-label="实验编组"><option value="budget">同预算 · 灰熊 9 对犀牛 7</option><option value="number">同数量 · 灰熊 10 对犀牛 10</option><option value="rhino">镜像 · 犀牛 10 对 10</option><option value="grizzly">镜像 · 灰熊 10 对 10</option></select><div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
 <div class="config">
 <h3><em></em>蓝方策略 <small id="mode">自定义</small></h3>
 <label><i data-i="target"></i>优先集火<input class="switch" id="focus" type="checkbox" checked></label>
@@ -39,26 +45,26 @@
 <div id="hand" hidden><button class="outline" id="all">全选蓝方</button> <small id="selected"></small><p>点选或框选蓝方，再点空地移动，点红方集火。未下令时自动迎敌。</p></div>
 </div>
 <div class="enemy"><h3><em></em>红方策略</h3>
-<select id="enemy" aria-label="红方策略"><option value="basic">基础 AI · 就近攻击</option><option value="focus">集火 AI · 优先残血</option><option value="expert">进阶 AI · 综合微操</option></select></div>
+<select id="enemy" aria-label="红方策略"><option value="basic">基础 AI · 就近攻击</option><option value="focus">集火 AI · 优先残血</option><option value="expert">进阶 AI · 综合微操</option></select></div></div>
 <button class="primary" id="start"></button>
 </aside></div>
 <div class="below">
 <article class="card"><h2><i data-i="chart"></i>实时战报<small id="status"></small></h2>
 <div id="stats"></div><p id="reading"></p></article>
 <article class="card"><h2><i data-i="pulse"></i>决策记录</h2><div id="logs"></div></article></div>
-<article class="card compare"><h2>战术拆解 <small>消融实验</small></h2>
+<article class="card compare" hidden><h2>自定义规则对照 <small>消融实验</small></h2>
 <p>让蓝方每次少用一项技巧，看哪一项最影响胜负。每组复用相同的 30 个初始阵型，沿用上方编组和红方设置。</p>
 <button class="outline" id="run">运行 150 场对照实验 <i data-i="arrow"></i></button>
 <div id="bench"></div>
-<details><summary>模拟规则与局限</summary><p>每 0.1 秒更新。灰熊 / 犀牛的生命为 300 / 400，单发 65 / 90，间隔 60 / 65 规则单位，射程 5 / 5.75 格。每格 54 像素，每步 4 计时单位，速度每级折算 0.76 像素。基础 AI 选最近目标，集火会给低血量目标加权，分配会避开已有足够炮弹飞向的目标。生命不超过 48%、附近有敌军且还有健康队友时尝试撤退。炮弹锁定后必中，地形只作背景。全灭或满 60 秒结束，超时按存活数判胜。双方同时全灭算平局。净交换为击毁敌方总价减去己方损失总价。每次重置复用种子 33，批量实验取 33–62。这里的坦克靠规则决策，另有独立的<a class="redtext" href="#learn">战略学习扩展实验 ↗</a>。</p></details></article>
+<details><summary>模拟规则与局限</summary><p>每 0.1 秒更新。灰熊 / 犀牛的生命为 300 / 400，单发 65 / 90，间隔 60 / 65 规则单位，射程 5 / 5.75 格。每格 54 像素，每步 4 计时单位，速度每级折算 0.76 像素。基础 AI 选最近目标，集火会给低血量目标加权，分配会避开已有足够炮弹飞向的目标。生命不超过 48%、附近有敌军且还有健康队友时尝试撤退。炮弹锁定后必中，地形只作背景。全灭或满 60 秒结束，超时按存活数判胜。双方同时全灭算平局。净交换为击毁敌方总价减去己方损失总价。每次重置复用种子 33，批量实验取 33–62。上述说明适用于自定义模式。四代指挥官使用独立测试开局和固定的红方就近策略。</p></details></article>
 </section>
 <section id="eco" hidden></section><section id="learn" hidden></section>
 </main>
 <footer class="wrap">Hugo　/　AI 游戏 · 策略学习研究 <span>以《红色警戒 2》为研究案例的原创简化模拟</span></footer>
 <dialog id="help"><button class="close" aria-label="关闭指南">×</button><h2>操作指南</h2>
-<p><b>01　观察 AI 对战</b><br>打开或关闭蓝方的三项微操，选择红方策略后开始。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
-<p><b>02　试着亲自指挥</b><br>手动模式接管蓝方。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
+<p><b>01　观察 AI 对战</b><br>选指挥官代数和开局，再开始对战。第四代会根据矿区防守决定派出的车辆数，画面只显示正面。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
+<p><b>02　试着亲自指挥</b><br>先选「自定义策略 / 手动指挥」，再点「手动指挥」。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
 <p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
 </dialog>
-<script src="engine.js"></script><script src="battle.js"></script><script src="study.js?v=3"></script>
+<script src="engine.js?v=5"></script><script src="commander.js"></script><script src="model.js"></script><script src="battle.js?v=5"></script><script src="study.js?v=5"></script>
 </body></html>

@@ -94,7 +94,12 @@ function tank(a,s){
   if(vision&&a.back){c.fillStyle='white';c.font='bold 13px sans-serif';c.fillText('撤退',-14,-37)}
   c.restore()
 }
-let hist=[formation()],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
+let model=frozen
+const gen=()=>Number($('generation').value)
+const zone=()=>Number($('zone').value)
+const sent=()=>gen()===3?bestIndex(model.returns[zone()]):0
+$('seed').innerHTML=Array.from({length:60},(_,i)=>'<option>'+(8000+i)+'</option>').join('')
+let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
 function draw(){
   c.clearRect(0,0,1000,560)
   for(let a of s.units)if(a.hp){
@@ -137,10 +142,29 @@ function update(){
   let target=Object.entries(focusCount).sort((a,b)=>b[1]-a[1])[0]
   $('logs').innerHTML='<div class="bluetext">'+(end?'本局结束，可拖动进度条复盘':retreat.length?retreat.map(a=>unit(a.id)).join('、')+' 尝试脱离射程':target?target[1]+' 辆蓝方坦克瞄准 '+unit(+target[0]):'双方已就位，等待指令')+'</div>'+log
   $('selected').textContent='已选 '+Array.from(selected).filter(id=>s.units[id]?.hp).length+' 辆'
+  if(gen()>=0){
+    const k=sent(),g=gen(),z=zone()
+    const cmd=s.order||decide(s,model.q)
+    const label=g<2?stages[g]:orders[cmd.action]
+    let text='<h3>蓝方 · '+label+'</h3>'
+    if(g===0)text+='<p>各车瞄准最近的敌车，观察多少炮弹打在同一辆残血车上。</p>'
+    if(g===1)text+='<p>优先集火并分配炮弹。生命不超过 48% 且有健康队友掩护时，尝试后撤。</p>'
+    if(g>=2){
+      text+='<p>'+describe(cmd.key)+'</p>'+orders.map((v,i)=>'<div class="qrow '+(i===cmd.action?'bluetext':'')+'"><span>'+v+'</span><b>'+cmd.values[i].toFixed(1)+'</b></div>').join('')
+      text+='<small>每秒选最高 Q 值。只有残血车会后撤。</small>'
+    }
+    if(g===3){
+      const raid=side(+$('seed').value,k,z)
+      text+='<p>正面 '+(9-k)+' 辆 · 袭矿 '+k+' 辆。只展示正面，侧翼按假设计分。</p>'
+      if(end)text+='<b>总净值 '+(trade(s)+raid.income-700*raid.losses)+'</b>'
+      $('reading').textContent=end?'正面净交换 '+trade(s)+'，侧翼阻断 '+raid.income+'，侧翼损失 '+raid.losses+' 辆。战场胜负只计正面。':'正面战斗结束后结算袭矿收益。矿区假设与本次派车依据见训练与验证。'
+    }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆灰熊减 700。'
+    $('command').innerHTML=text
+  }
   draw()
 }
 function reset(){
-  playing=false;s=formation(33,$("setup").value);hist=[s];selected.clear();update()
+  playing=false;s=gen()<0?formation(33,$("setup").value):detachment(+$("seed").value,sent());hist=[s];selected.clear();update()
 }
 function toggle(){
   if(finished(s))reset()
@@ -210,7 +234,7 @@ function animate(t){
     if(acc>=100){
       while(acc>=100&&playing){
         acc-=100
-        if(!hist[s.n+1])hist.push(step(structuredClone(s),[blue(),opponent()]))
+        if(!hist[s.n+1])hist.push(gen()<0?step(structuredClone(s),[blue(),opponent()]):advance(structuredClone(s),gen(),model.q))
         s=hist[s.n+1]
         if(finished(s))playing=false
       }
@@ -220,4 +244,12 @@ function animate(t){
   }else acc=0
   last=t;requestAnimationFrame(animate)
 }
-update();requestAnimationFrame(animate)
+function syncGeneration(){
+  const custom=gen()<0
+  $('custom').hidden=!custom;$('researchControls').hidden=custom
+  $('zoneLine').hidden=gen()!==3
+  document.querySelector('.compare').hidden=!custom
+  mode(false)
+}
+for(const id of ['generation','seed','zone'])$(id).onchange=syncGeneration
+syncGeneration();requestAnimationFrame(animate)

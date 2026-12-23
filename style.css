@@ -55,4 +55,24 @@ dialog{border:0;max-width:min(92%,520px);border-radius:14px;padding:30px;color:v
 @media(min-width:901px) and (max-height:610px){.wrap{max-width:none}}
 
 
-#setup{width:100%;grid-column:1/-1;font-weight:600;background:#f6f4ef}.panel{gap:10px}.panel label{height:35px}@media(max-width:900px){.segment{grid-column:1/-1}.config{grid-row:4/6}}
+#setup{width:100%;grid-column:1/-1;font-weight:600;background:#f6f4ef}.panel{gap:10px}.panel label{height:35px}@media(max-width:900px){.segment{grid-column:1/-1}.config{grid-row:4/6}}#generation,#custom,#researchControls{width:100%;min-width:0;grid-column:1/-1}
+#custom .segment,#custom .config{margin:12px 0}
+#researchControls .row{margin:0 0 8px}
+#zoneLine,#researchControls .row label,.qrow{display:flex;justify-content:space-between;width:100%;align-items:center}
+.qrow{margin:3px 0;font-size:14px}.qrow b{font-family:Consolas,monospace}
+#command{border-block:1px solid var(--line);padding:12px 0;margin:12px 0;font-size:14px}
+#command p{margin:6px 0}#command small{display:block;margin-top:8px}
+#learn table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#learn td,#learn th{padding:12px 6px;border-bottom:1px solid var(--line);text-align:right}
+#learn th:first-child,#learn td:first-child{text-align:left}
+#learn .bluetext{font-weight:bold}progress{width:100%;accent-color:var(--red)}
+@media(max-width:900px){.panel{display:flex}.panel .primary{width:100%}.panel h2{width:100%}#custom .config{grid-row:auto}}
+@media(max-width:590px){#learn td,#learn th{padding:8px 1px;font-size:12px}.heading h1{font-size:23px}.heading .outline{position:static;flex-shrink:0}.heading{gap:8px;align-items:center}.heading p{font-size:12px}.panel{gap:8px}#command{margin:8px 0;padding:8px 0}.qrow{display:inline-flex;gap:5px;width:auto;font-size:12px;margin-right:10px}}
+
+@media(min-width:901px){
+.panel{gap:9px;padding:16px 19px}.panel h2{font-size:17px}
+#researchControls .row{margin:0 0 5px}#researchControls .row label,#zoneLine{height:32px}
+#researchControls select{padding:4px 8px}#command{margin:9px 0;padding:8px 0}
+#command small,#command p,#researchControls a{font-size:13px;line-height:1.5}#command h3{margin-bottom:3px}
+.qrow{margin:1px 0}.panel .primary{padding:10px}.lab{align-items:start}.panel{min-height:100%}.screen:not(.large) .field{aspect-ratio:1000/560}
+}

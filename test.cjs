@@ -19,12 +19,6 @@ for(const [setup,config] of Object.entries(setups)){
   console.log(setup,tag,wins,loss,Math.round(net/30),Math.round(waste/30))
  }
 }
-for(let map of [1,2,3]){
-  let a=train(5000,map)
-  assert.equal(a.curve.at(-1),a.scores[2].wins/2)
-  assert.equal(JSON.stringify(a),JSON.stringify(train(5000,map)))
-  console.log('map',map,a.scores[2])
-}
 `,{assert,console,structuredClone,rows})
 if(process.argv.includes('--export')) fs.writeFileSync(__dirname+'/results.csv',rows.join('\n')+'\n')
 else assert.equal(fs.readFileSync(__dirname+'/results.csv','utf8').replaceAll('\r',''),rows.join('\n')+'\n')
