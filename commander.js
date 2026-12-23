@@ -120,7 +120,7 @@ function advance(s,stage,q,epsilon=0,random=null){
   if(stage===2&&s.n%10===0)s.order=decide(s,q,epsilon,random)
   return step(s,[stage===0||stage===3?basic:stage===1?expert:stage===4?options[0]:options[s.order.action],basic])
 }
-function episode(seed,stage,k,q,z=1,epsilon=0,random=null,visits=null){
+function episode(seed,stage,k,q,z=1,epsilon=0,random=null,visits=null,onUpdate=null){
   const s=detachment(seed,k,z)
   while(!finished(s)){
     const prev=trade(s)
@@ -130,7 +130,10 @@ function episode(seed,stage,k,q,z=1,epsilon=0,random=null,visits=null){
       const row=q[key]??=[0,0,0],n=visits[key]??=[0,0,0]
       const rate=1/Math.pow(++n[action],.65)
       const target=trade(s)-prev+(finished(s)?0:.95*Math.max(...lookup(q,observe(s))))
-      row[action]+=rate*(target-row[action])
+      const old=row[action]
+      row[action]+=rate*(target-old)
+      if(onUpdate)onUpdate({seed,tick:s.n,key,action,count:n[action],old,rate,reward:trade(s)-prev,
+        next:finished(s)?null:observe(s),target,value:row[action]})
     }
   }
   return s

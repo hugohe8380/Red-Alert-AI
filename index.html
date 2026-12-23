@@ -2,185 +2,134 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 能学会红警高手的坦克战术吗？｜Hugo 的红警 2 策略研究</title>
-<meta name="description" content="从就近攻击到学习进退与分兵。让四代 AI 指挥 7 辆犀牛，对阵同样的 7 辆犀牛，在未参与训练的开局里比较净交换。">
-<link rel="stylesheet" href="paper.css?v=6">
+<title>AI 怎样学会进退？｜Hugo 的强化学习实验</title>
+<meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
+<link rel="stylesheet" href="paper.css?v=12">
 </head>
 <body>
 <header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
-<nav><a href="#start">研究问题</a><a href="#method">坦克微操</a><a href="#flank">经济与分兵</a><a href="#end">最终验证</a></nav>
+<nav><a href="#start">研究问题</a><a href="#method">学习原理</a><a href="#strategy">训练记录</a><a href="#end">测试结果</a></nav>
 </div></header>
 <main id="top">
 <div class="width lead">
 <div class="intro">
-<div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏与策略学习</div>
-<h1>AI 能学会红警<br>高手的坦克战术吗<span>？</span></h1>
-<p>双方各有 7 辆犀牛，火力、射程和造价完全相同。从第一炮该打谁，到什么时候该撤、要不要分兵袭矿，我想看看 AI 能从一次次交火中学到什么。</p>
+<div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏与强化学习</div>
+<h1>训练 600 场后，<br>AI 学会了什么<span>？</span></h1>
+<p>我用《红色警戒 2》的坦克战做了一次强化学习实验。AI 从一张空白的评分表开始，学着决定何时进退。它在测试中赢了全部 60 场，却没能超过一条简单的固定规则。</p>
 <a class="read" href="#start">阅读研究过程 <strong>↓</strong></a>
 </div>
 <figure class="plate">
-<div class="fighead"><b>RA2　 /　 装甲对照图</b><span>FIG. 01</span></div>
-<svg viewBox="0 0 600 370" role="img" aria-label="蓝红双方各七辆犀牛，图中以机械线稿示意两车，不代表原版模型">
-<defs>
-<pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#a7c3c5" stroke-opacity=".18"/></pattern>
-<pattern id="metal" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/></pattern>
-<g id="wheel" stroke="currentColor" fill="#142a32"><circle r="17"/><circle r="13"/><circle r="6"/><circle r="2" fill="currentColor"/><path d="M-13 0h7m12 0h7M0-13v7m0 12v7"/></g>
-<g id="tracks">
-<path d="M0 0H263Q285 0 271 18L248 38H32L-9 16Q-17 0 0 0Z" fill="url(#metal)" stroke-width="3"/>
-<path d="M0-4H263Q291-4 275 20L249 42H31L-13 18Q-23-4 0-4Z" stroke-dasharray="4 2" stroke-width="3"/>
-<use href="#wheel" transform="translate(3 11)scale(.74)"/><use href="#wheel" x="36" y="20"/><use href="#wheel" x="72" y="20"/><use href="#wheel" x="108" y="20"/><use href="#wheel" x="144" y="20"/><use href="#wheel" x="180" y="20"/><use href="#wheel" x="216" y="20"/><use href="#wheel" transform="translate(252 14)scale(.9)"/>
-<path d="M-14-8H258L284 5H-12ZM0-13H224L252-8H0Z" fill="#142a32"/>
-<path d="M-9 5H243L236 16H-3Z" fill="url(#metal)"/><path d="M32 5v11m41-11v11m41-11v11m41-11v11m41-11v11"/>
-</g></defs>
-<rect width="600" height="370" fill="url(#paper)"/>
-<g stroke="#9ab4b9" stroke-width=".8"><path d="M0 184H600" stroke-dasharray="4 5"/><path d="M0 14V0H14M586 0H600V14M0 356V370H14M586 370H600V356" fill="none"/></g>
-<g transform="translate(46 112)scale(.86)" stroke="#abe1ed" color="#abe1ed" fill="none" stroke-width="1.6" stroke-linejoin="round">
-<use href="#tracks"/>
-<path d="M-11-14V-40H193L263-14ZM30-40V-13M39-40V-13M47-35H86V-19H47ZM179-40L207-14M5-45H52V-40H5Z"/>
-<path d="M49-40L37-61L87-80H150L204-61L198-40Z" fill="url(#metal)"/>
-<path d="M37-61H166L150-80M166-61L181-40M77-76L70-108M90-80V-89H131V-80M97-89V-94H119V-89M184-68H224V-52H193M224-65H360V-55H224ZM246-68H279V-52H246ZM348-68H380V-52H348ZM-12-36H24V-19H-12Z"/>
-<path d="M0 55v14m0-7H274m0-7v14" opacity=".6"/>
-</g>
-<g transform="translate(368 291)scale(-.91 .96)" stroke="#ffac7d" color="#ffac7d" fill="none" stroke-width="1.6" stroke-linejoin="round">
-<use href="#tracks"/>
-<path d="M-11-14V-40H193L263-14ZM30-40V-13M39-40V-13M47-35H86V-19H47ZM179-40L207-14M5-45H52V-40H5Z"/>
-<path d="M49-40L37-61L87-80H150L204-61L198-40Z" fill="url(#metal)"/>
-<path d="M37-61H166L150-80M166-61L181-40M77-76L70-108M90-80V-89H131V-80M97-89V-94H119V-89M184-68H224V-52H193M224-65H360V-55H224ZM246-68H279V-52H246ZM348-68H380V-52H348ZM-12-36H24V-19H-12Z"/>
-<path d="M0 55v14m0-7H274m0-7v14" opacity=".6"/>
-</g>
-<g text-anchor="end"><text x="575" y="52" fill="#abe1ed">蓝方　 /　 RHINO</text><text class="model" x="575" y="96">犀牛 × 7</text><text x="575" y="133">900 × 7 = 6,300</text>
-<text x="575" y="235" fill="#ffac7d">红方　 /　 RHINO</text><text class="model" x="575" y="279">犀牛 × 7</text><text x="575" y="316">900 × 7 = 6,300</text></g></svg>
-<figcaption>《红色警戒 2》原版　 /　 普通级　 /　 侧视结构示意</figcaption></figure>
+<div class="fighead"><b>训练进度　 /　 验证集场均净值</b><span>FIG. 01</span></div>
+<svg id="curve" viewBox="0 0 600 320" role="img" aria-label="每 50 场验证一次。训练前净值 2535，第 200 场最高 3720，第 600 场为 3255。"></svg>
+<figcaption>每个点都用同样的 60 个开局验证。虚线表示训练前的成绩。</figcaption></figure>
 </div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">01　高手在判断什么</a><a href="#data">02　AI 如何读懂局势</a><a href="#method">03　从规则到学习</a><a href="#strategy">04　多活一辆值多少</a><a href="#flank">05　要不要分兵</a><a href="#end">06　四代同场验证</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
+<aside><strong>研究目录</strong><a href="#start">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
 <article>
-<section id="start"><label>01　 /　 从高手的操作出发</label>
-<h2>一辆坦克快没血了，为什么还不撤？</h2>
-<p>看红警坦克战，我最想弄懂的是交火时的那一秒。把前排的残血车拉回来，可能保住一辆车。可要是它的炮刚好装填完毕，这一退，也可能让对面多活一辆车。</p>
-<p>整理红警 08 和月亮 3 的战术笔记时，我发现“拉残血车”和“分兵打矿”其实有一点相通。前者从火线上拿走一门炮来保车，后者拿走两门炮去断对手的收入。两种操作能否奏效，都取决于留下来的部队能不能顶住。</p>
-<blockquote>如果只教 AI 怎么操作，把何时使用这些操作交给它自己学，它能比固定规则多保住几辆车？</blockquote>
-<div class="ladder"><div><b>01</b>就近攻击<small>找一条基准线</small></div><div><b>02</b>残血换位<small>写入经验规则</small></div><div><b>03</b>学习拉扯<small>自己选择时机</small></div><div><b>04</b>分兵决策<small>兼顾矿区收益</small></div></div>
-<p>四代用同一套坦克和交战规则。前两代由我写指令，第三代学习进退。第四代单独研究分兵，正面沿用第一代的就近攻击。最后我给它们相同的陌生开局，再加一条我认为很难打败的简单规则作对照。</p>
-<details><summary>我从哪些对局问题入手？</summary><p>可以从<a href="https://www.bilibili.com/video/BV17541187yb/">坦克队形与点选教学</a>观察第一轮有多少车能同时开火，再到<a href="https://www.bilibili.com/video/BV1yS4y1U7g7/">月亮 3 与 08 的双人对局</a>观察正面兵力如何分配。双人对局还有队友支援，不能直接拿来当作这里的单线测试。</p><p>这两段是供读者观察的公开资料。高手思路来自课程作业收集的笔记。我没有逐帧标注录像，也没有用选手的操作训练模型。</p></details></section>
-<section id="data"><label>02　 /　 学习原理</label><h2>AI 眼里的一秒钟</h2>
-<p>教材里的打砖块需要比较连续画面，才能判断小球朝哪里飞。坦克战也一样。两辆看起来都只剩一丝血的车，一辆刚开过炮，另一辆即将开炮，它们的价值可能不同。</p>
-<p>为了先研究决策，我让程序直接读取模拟器。底层每 0.1 秒读取坐标、生命、冷却和炮弹，负责移动与射击。上层指挥官每秒看一次简化战报，决定全队下一秒怎么打。</p>
-<div class="chain"><div><b>观察</b>谁的车多？几辆残血？炮装好了吗？</div><div><b>行动</b>推进集火、残血换位或装填拉扯</div><div><b>奖励</b>这一秒多摧毁、少损失了多少钱？</div></div>
-<p>观察到的局面叫作<b>状态</b>。在这个状态下执行一个动作，接下来能得到多少回报，叫作它的<b>动作价值（Q 值）</b>。今天撤退，可能两秒后才保住车。强化学习要把后来的得失传回之前的选择。</p>
-<p>教材介绍的 DQN 用神经网络估值。AlphaStar 还利用了人类对局与智能体对抗。我的问题小得多，只给指挥官 12 种状态和 3 种口令，所以一张有 36 个格子的 Q 表就够了。<a href="#refs">[4–6]</a></p>
-<h3>先排除车型的影响</h3>
-<p>最初我按造价配兵。9 辆灰熊和 7 辆犀牛都花 6,300，但双方都就近攻击时，灰熊在 60 个测试开局里一场也没赢。换成更大的编组，13 辆灰熊对 9 辆犀牛在调整过间距的双排阵形里打出了 153 胜、8 平、139 负。双方改用集火和火力分配后，灰熊又连输 300 场。</p>
-<p><b>所以主实验让双方各出 7 辆普通级犀牛。</b>一辆造价 900，生命 400，单发伤害 90，射程 5.75 格，开火间隔 65，移速 6。双方都用就近攻击，蓝方 29 胜、4 平、27 负。这是后面判断 AI 有没有进步的起点。</p>
-<a class="ref" download href="balance-results.csv">查看混合车型的 2,760 场编组测试 ↓</a>
-<details><summary>早期编组 · 灰熊和犀牛的参数差多少？</summary>
-<table><thead><tr><th>规则字段</th><th>盟军 · 灰熊</th><th>苏军 · 犀牛</th></tr></thead>
-<tbody><tr><td>单价 Cost</td><td>700</td><td>900</td></tr><tr><td>生命 Strength</td><td>300</td><td>400</td></tr><tr><td>主炮</td><td>105 mm</td><td>120 mm</td></tr><tr><td>单发 Damage</td><td>65</td><td>90</td></tr><tr><td>射程 Range</td><td>5 格</td><td>5.75 格</td></tr><tr><td>开火间隔 ROF</td><td>60</td><td>65</td></tr><tr><td>移速 Speed</td><td>7</td><td>6</td></tr></tbody></table>
-<small>表 1　游戏规则单位。ROF 越小，下一炮越快。<a href="#refs">数据来源 [1–3]</a></small>
-<h3>先用纸笔算一轮</h3>
-<p>灰熊打犀牛，六炮合计 390，还差 10 点。犀牛打灰熊，三炮合计 270，还差 30 点。双方都要为最后一点生命多交一炮。</p>
-<div class="shots"><div><b>灰熊 → 犀牛</b><strong>7 炮</strong></div><div class="rounds"><i></i><i></i><i></i><i></i><i></i><i></i><i style="--last:15.38%"></i></div><small>455 点总伤害　 /　 55 点溢出</small>
-<div><b>犀牛 → 灰熊</b><strong>4 炮</strong></div><div class="rounds warm"><i></i><i></i><i></i><i style="--last:33.33%"></i></div><small>360 点总伤害　 /　 60 点溢出</small></div>
-<p>每格代表一发命中，斜线是多打的部分。两车射程还差 0.75 格。两队相向而行时，犀牛可能先开火。只算总血量和总伤害，会漏掉这段只有一方能开炮的时间。</p></details></section>
-<section id="method"><label>03　 /　 第一次实验 · 坦克微操</label><h2>第一代打最近的，第二代会拉残血</h2>
-<p>先让蓝方每辆车独立瞄准最近的对手，作为第一代。第二代在此基础上加入集火、撤退和火力分配。两代都没有接受训练。</p>
-<ol><li><b>就近攻击。</b>以最近的敌车为目标，作为对照组。在最初的单线实验中，红方始终使用这一条。</li>
-<li><b>优先集火。</b>用“距离 + 160 × 剩余生命比例”估算目标代价。代价小的优先，所以一辆稍远的残血车也可能被选中。</li>
-<li><b>残血撤退。</b>生命降到 48% 或以下，敌车接近射程且还有健康队友时，向己方后场移动。这可能救下一辆车，也可能让前排少一门炮。</li>
-<li><b>火力分配。</b>如果在途炮弹的伤害已经够击毁目标，给该目标额外加 800 代价，鼓励下一辆车转火。射程外目标另加 400。</li></ol>
-<p>犀牛挨过四炮还剩 40 点生命。如果已经有一发炮弹在路上，第五炮就能解决它。此时再投入第六炮，下一辆敌车就能多打一会儿。第二代会把这个机会留给别的目标。</p>
-<div class="formula">净交换价值 =（击毁敌车数 − 己方损车数）× 900</div>
-<p>同车型、同数量开局，净交换除以 900 就是双方剩余坦克数之差。这个指标没有计入剩余生命、维修和地图控制。</p>
-<h3>会换位就够了吗？</h3>
-<p>在这 60 个开局里，第二代赢了 39 场，比第一代多赢 10 场。但它把集火、换位、火力分配一起打开了。为了看清后撤的影响，我又设了一个只集火和分配火力、始终不退的对照组。它赢了 56 场。</p>
-<details id="findings"><summary>早期单线实验 · 为什么我开始怀疑固定撤退线？</summary>
-<p>我用 4 种编组、4 组策略和 30 个开局共跑了 480 场。每组复用种子 33–62，只让开局位置小幅变化。下图比较蓝方从“就近攻击”换到“三项全开”后的场均净交换价值。</p>
-<figure class="results"><div class="legend">单位 / 游戏资金　 <b>● 就近攻击</b>　<strong>● 三项全开</strong></div>
-<div id="plot"></div><figcaption>虚线为零，越往右对蓝方越有利。金额四舍五入到个位。</figcaption></figure>
-<p>在 10 对 10 的犀牛镜像里，蓝方从 14 胜变成 24 胜。换成同预算的 9 辆灰熊对 7 辆犀牛，两种打法都没赢过。全开后场均溢出伤害从 294 降至 154，净交换价值却从 −2,760 降至 −3,780。</p>
-<h3>到底是哪一步拖了后腿？</h3>
-<table><thead><tr><th>灰熊 9 对犀牛 7</th><th>场均溢出</th><th>场均净交换</th></tr></thead><tbody>
-<tr><td>仅就近</td><td>294</td><td>−2,760</td></tr><tr><td>换成集火</td><td>354</td><td>−2,820</td></tr><tr><td>再加撤退</td><td>215</td><td>−3,810</td></tr><tr><td>再加火力分配</td><td>154</td><td>−3,780</td></tr></tbody></table>
-<p>拆开看，最后加入火力分配时反而挽回了 30。这个差额只相当于 30 场合计多击毁一辆犀牛。降幅最大的一步发生在加入撤退时，平均少了 990。一个可能的解释是，短射程灰熊撤出火力线后，反击机会比犀牛减少得更快。还要记录撤退期间少打了几炮，才能验证这个解释。</p>
-<details><summary>复盘同一个开局　 /　 种子 33</summary><p>双方都花 6,300。就近攻击时，灰熊全灭、犀牛剩 3 辆。蓝方击毁 4 辆，净交换为 4 × 900 − 6,300 = −2,700。技巧全开后犀牛剩 4 辆，净交换降到 −3,600。在实际体验里选自定义策略和「同预算 · 灰熊 9 对犀牛 7」，将三个开关一起关闭、再一起打开，可以重复这个对照。</p></details>
-<a class="ref" download href="results.csv">下载 480 场原始数据 ↓</a>
-<h3>撤退线从 20% 调到 35%，为什么毫无变化？</h3>
-<p>为检验上面的猜测，我保留集火和火力分配，固定同预算编组和 30 个开局，只调整灰熊的撤退线。另跑 150 场，记录全队发射数，以及每步移动后，射程内没有敌人的存活灰熊数。</p>
-<table><thead><tr><th>撤退线</th><th>发射数</th><th>射程外车秒</th><th>净交换</th></tr></thead><tbody>
-<tr><td>不撤退</td><td>36.1</td><td>24.0</td><td>−2,550</td></tr>
-<tr><td>20%</td><td>31.7</td><td>37.2</td><td>−2,880</td></tr>
-<tr><td>35%</td><td>31.7</td><td>37.2</td><td>−2,880</td></tr>
-<tr><td>48%</td><td>26.0</td><td>46.0</td><td>−3,780</td></tr>
-<tr><td>60%</td><td>26.0</td><td>46.0</td><td>−3,780</td></tr>
-</tbody></table><small>表 3　每场平均值。两辆车同时有一秒打不到敌人，合计为 2 车秒。含开局接敌时间，受存活时长影响。</small>
-<p>第一眼看上去像是参数没生效。回到灰熊的受击过程，300 点生命被每炮 90 点依次打到 210、120、30、0，对应 70%、40%、10%、0%。所以 20% 和 35% 都要等到第三炮才触发，48% 和 60% 都在第二炮后触发。</p>
-<p>从不撤退改到 48% 撤退线，平均每场少发约 10 炮，打不到敌人的累计时间几乎翻倍，净交换少了 1,230。这支持了“撤得太早会损失输出”的解释。总发射数还会受战斗时长影响，不能把少发的每一炮都归因于射程。</p>
-<a class="ref" download href="threshold.csv">下载撤退阈值复验数据 ↓</a></details>
-<h3>第三代自己决定哪一秒撤</h3>
-<p>我给战场加了一条矿道，把正面阵形往下移，拉开双方的起始距离。第二代的犀牛挨到第三炮后只剩 130 点生命，满足条件时会斜向后撤，附近健康车会前压接替。第三代每秒从三条口令里选一条。</p>
-<ol><li><b>推进集火。</b>尽快进入射程，优先补掉低血目标。</li><li><b>残血换位。</b>满足撤退条件的犀牛向后退，健康车向前补位。持续执行这条口令时，开始撤的车至少退 2.2 秒，换口令会中断。</li><li><b>装填拉扯。</b>即使满血，开过炮的犀牛靠近敌人时也可以倒车。装填只剩 16 个计时单位或更少时，再靠回射程。</li></ol>
-<p>它只看正面。蓝方数量是否至少和红方一样多？剩余生命不超过 192 的蓝车有零辆、一辆，还是至少两辆？有没有蓝车装填还需超过 16 个计时单位？共 2 × 3 × 2 = 12 种状态。</p>
-<div class="formula">学习目标 = 本秒净交换变化 + 0.95 × 下一状态的最高 Q 值</div>
-<p>从空表开始，每次把旧 Q 值向目标调近一点。极少遇到的局面会留下未试过的口令，它们的初始零分可能高于已经试过的负分。最后一秒没有后续收益。训练 600 场，随机试其他口令的概率从 65% 降到约 10%。训练结束冻结表格，碰到熟悉的局面就选估值最高的一项。</p>
-<div class="trace"><label>同步回放　 /　 8000 号开局</label>
-<h3>一次倒车，两种理由</h3>
-<p>先看第三代。3.1 秒时，蓝车刚开过炮，正在装填，它亮起青色标记并倒车。第二代直到 4.4 秒才有车亮起橙色标记，此时它已挨了三炮，附近的队友向前接替。它没能躲过在途炮弹，4.8 秒被击毁。点「撤出火线」，可以看到后面一辆受伤的车成功拉开距离。</p>
-<p>这一局第一代剩 1 辆，第二代剩 4 辆，第三代剩 3 辆，红方均全灭。学习进退也会输给固定规则。要判断哪种策略更可靠，得看整批开局。</p>
-<a class="ref" href="lab.html#compare">对照装填拉扯和残血换位 ↗</a></div></section>
-<section id="strategy"><label>04　 /　 从微操到经济</label><h2>多活一辆，下一轮能快多少？</h2>
-<p>8000 号开局中，第三代还剩 3 辆。蓝方需要补 4 辆，花 3,600。红方需要补 7 辆，花 6,300。假设双方都没余钱、每分钟有 900 可以造车，忽略生产时间，蓝方攒够钱要 4 分钟，红方要 7 分钟。</p>
-<blockquote>这场战斗中，蓝方领先 3 辆犀牛，相当于省下 2,700 的重建费。按假设的现金流算，蓝方可以早 3 分钟攒够补兵的钱。</blockquote>
-<p>红警 08 的战术笔记让我注意到补兵需要稳定的收入，月亮 3 的思路则是让对手少采矿。既然保住一辆车值 900，抽一辆车离开正面，能从对手的矿区赚回多少？</p></section>
-<section id="flank"><label>05　 /　 第二次实验 · 学习分兵</label><h2>分一辆去打矿，能多赚多少？</h2>
-<p>为单独测出分兵带来的变化，我把正面微操全部关掉。集中组和袭矿组都只打最近的敌车。相同开局下，蓝方只改派车数。袭矿车从原有 7 辆中抽出。严防时，红方提前抽两辆回防，普通防守较晚抽一辆，矿区空虚时不主动调车。模型提前知道防守等级。</p>
-<h3>补一辆矿车，要付出两笔钱</h3>
-<p>第一笔是重建费 1,400。第二笔是新车出厂前少采的矿。按单座战车工厂、资金充足、立即补造估算，造车约需 56 个游戏秒。游戏计时每秒 15 帧，本站每模拟秒推进 40 帧，换算下来是 21 秒。<a href="#refs">[7–8]</a></p>
-<p>我沿用每模拟秒采矿 50 的假设。矿车一旦被毁，补车期间还会少采 21 × 50 = 1,050。即使交火提前结束，也计满这段时间。矿车被毁前躲避炮火的停采时间单独计算。若矿车活下来，只算实际避险停采。</p>
-<div class="formula">红方经济损失 = 犀牛损失数 × 900 + 矿车重建费 + 避险少采 + 重建少采</div>
-<h3>一辆犀牛绕后，矿区损失 2,765</h3>
-<p>8000 号开局，普通防守。蓝方 6 辆留在正面，1 辆绕上矿道。矿车在第 11 秒中弹，避险 6.3 秒后被击毁。蓝方 7 辆犀牛全部损失，红方损失 6 辆。袭矿车已经算在蓝方的 7 辆里。</p>
-<table><thead><tr><th>损失项目</th><th>蓝方</th><th>红方</th></tr></thead><tbody>
-<tr><td>犀牛坦克</td><td>7 × 900 = 6,300</td><td>6 × 900 = 5,400</td></tr>
-<tr><td>矿车重建</td><td>—</td><td>1,400</td></tr>
-<tr><td>避险少采</td><td>—</td><td>6.3 × 50 = 315</td></tr>
-<tr><td>重建少采</td><td>—</td><td>21 × 50 = 1,050</td></tr>
-<tr><td>预计总损失</td><td><b>6,300</b></td><td><b>8,165</b></td></tr></tbody></table>
-<p>这场蓝方少损失 1,865。如果全队集中，蓝方会剩 1 辆、红方全灭，蓝方也能少损失 900。要看分兵本身值多少钱，还要扣掉这 900。</p>
-<blockquote>袭矿造成 2,765 的矿区损失，但坦克净交换从 +900 变成 −900。扣掉 1,800 的差额，分兵比集中多赚 965。</blockquote>
-<small>矿车在模拟中有 400 生命。只模拟红方矿区受袭，未计车载矿物、排队、驶回矿区、其他矿车替补或占领战场的收益。少采金额是按固定产出估计的机会成本。</small>
-<h3>再派一辆呢？</h3>
-<div class="formula">分兵净收益 = 矿区损失 + 分兵时的坦克净交换 − 集中时的坦克净交换</div>
+<section id="start"><label>01　 /　 研究问题</label>
+<h2>怎样证明 AI 真的学会了选时机？</h2>
+<p>看《红色警戒 2》的对局时，我注意到一个细节。高手会让刚开过炮的坦克往后退，等炮弹装好再靠近。这个动作叫“装填拉扯”。我可以把倒车的条件写成代码，但我更想知道，<b>只给 AI 几种操作和每秒的得失，它能自己判断什么时候用哪一种吗？</b></p>
+<p>最初，我把学过的 AI 和只会在残血时撤退的规则放在一起比较。AI 赢得更多。可它还多了一种拉扯动作。如果一直用这个新动作也能赢，我凭什么把进步归功于训练？</p>
+<blockquote>我让三个对照组各自从头到尾只用一种口令。AI 也只能用这三种口令，但每秒可以重新选一次。这样就能检验切换口令有没有额外价值。</blockquote>
+<div class="ladder"><div><b>01　定义任务</b>12 种状态<small>把局面写成三位数</small></div><div><b>02　开始训练</b>600 场对局<small>用奖励更新评分</small></div><div><b>03　观察变化</b>13 次验证<small>检查策略是否稳定</small></div><div><b>04　冻结策略</b>60 个新开局<small>与固定口令比较</small></div></div>
+<p>网站里的四代指挥官承担不同角色。第一代就近攻击，第二代固定使用残血换位，两者是手写规则。<b>第三代是这次强化学习的研究对象。</b>第四代另做一次分兵实验，检验换了任务后，AI 需要什么信息。</p>
+<details><summary>训练样本从哪里来？</summary><p>红警 08 和月亮 3 的战术笔记帮我提出了问题。<a href="https://www.bilibili.com/video/BV17541187yb/">队形教学</a>和<a href="https://www.bilibili.com/video/BV1yS4y1U7g7/">两人的双人对局</a>可供观察。我没有标注比赛录像，也没有把选手操作作为正确答案。每条训练样本都来自程序自己在模拟器里尝试的一秒。</p>
+<p>双方各 7 辆普通级犀牛，红方始终就近攻击。开局编号决定初始位置的细微偏移。早期用等预算的不同车型会混入射程和火力差异，主实验因此统一车型。<a download href="balance-results.csv">下载编组预试验</a></p></details></section>
+<section id="data"><label>02　 /　 训练数据</label>
+<h2>一秒的经历，怎样变成一条样本？</h2>
+<p>课本里，打砖块的 AI 要从连续画面推断球的方向。为了单独研究决策，我让指挥官直接读模拟器里的数值。每 0.1 秒，模拟器更新移动和射击。每过 1 秒，指挥官做一次选择，记下前后两次观察和中间的得失。</p>
+<figure class="trace"><label>真实训练记录　 /　 第 3 场，第 2 至 3 秒</label>
+<div class="sample"><div><small>当前状态 s</small><b>100</b></div><div><small>执行动作 a</small><b>装填拉扯</b></div><div><small>本秒奖励 r</small><b>0</b></div><div><small>下一状态 s′</small><b>101</b></div></div>
+<small>开局 1002。双方都没损车，蓝方有车进入了装填期。最后一位从 0 变成 1。</small></figure>
+<h3>状态里只保留三个问题</h3>
+<table><thead><tr><th>位置</th><th>观察什么</th><th>怎么记</th></tr></thead><tbody>
+<tr><td>第一位</td><td>蓝方正面车数</td><td>落后记 0，持平或领先记 1</td></tr>
+<tr><td>第二位</td><td>蓝方残血车数</td><td>0、1 或 2，2 包含更多</td></tr>
+<tr><td>第三位</td><td>蓝方有车还需较长时间装填吗</td><td>没有记 0，有记 1</td></tr></tbody></table>
+<small>残血指生命值不超过 192。装填剩余时间超过 16 个模拟计时单位就记为 1。</small>
+<p>三个问题能组合出 2 × 3 × 2 = 12 种状态。每种状态下有三个可选动作。这样一来，AI 只要维护一张 <b>12 行、3 列的动作价值表（Q 表）</b>。表里的每个数，代表从这个局面执行这条口令，预计能得到多少折算到现在的累计奖励。</p>
+<div class="chain"><div><b>推进集火</b>靠近目标，集中火力。</div><div><b>残血换位</b>伤车撤离，队友补位。</div><div><b>装填拉扯</b>利用装填间隙倒车。</div></div>
+<p>我写好了三种动作的执行条件。AI 学的是给全队选哪条口令。它看不到每辆车的精确位置，也分不清刚好持平和领先五辆。这让表格容易读，也让一些本该区别对待的局面共用同一套评分。</p>
+<h3>奖励只记这一秒新发生的变化</h3>
+<div class="formula">本秒奖励 = 900 ×（本秒击毁的敌车数 − 本秒己方损车数）</div>
+<p>保存一辆车不会立刻得到奖励。即使及时后撤，这一秒也可能只记 0。若只按眼前得分评价动作，正确的撤退和无效的犹豫就很难区分。</p></section>
+<section id="method"><label>03　 /　 表格型 Q-learning</label>
+<h2>奖励是 0，为什么评分还会上升？</h2>
+<p>回到第 3 场。执行装填拉扯后，AI 到达状态 101。它已经试过这个状态下的一些动作，其中最高的估值是 1,408.37。即使这一秒没有得分，下一秒仍有机会。训练时，我把以后的回报每隔一步乘以 0.95。</p>
+<figure class="trace working"><label>更新记录　 /　 100 × 装填拉扯</label>
+<ol><li><b>估算学习目标</b><span>本秒奖励 + 0.95 × 下一状态的最高估值</span><strong>0 + 0.95 × 1,408.37 ≈ 1,337.95</strong></li>
+<li><b>计算预测误差</b><span>目标减去原先的评分</span><strong>1,337.95 − 627.59 ≈ +710.36</strong></li>
+<li><b>只修正一部分</b><span>该组合第 3 次被选中，学习率 × 误差 ≈ 347.82</span><strong>627.59 + 347.82 ≈ 975.41</strong></li></ol>
+<small>计算使用未取整的记录，展示值经过四舍五入。学习率为 1 ÷ 访问次数<sup>0.65</sup>，这次约为 0.4896。一个动作试得越多，新经历对它的评分影响就越小。对局结束时没有下一步，目标就等于最后一次奖励。</small></figure>
+<p>这次只改了 36 个格子中的一个。以后再遇到能走到状态 100 的局面，更新时就可能用到这个新估值。通过一次次尝试，后面的得失能逐渐影响更早的决定。<b>975.41 是模型的预测，不能当成已经赚到的钱。</b></p>
+<h3>从全是零的表开始，怎么试出新动作？</h3>
+<p>如果总挑分数最高的动作，开局三个零并列，程序就会按顺序选第一项。我在训练中加入随机探索。第 1 场有 65% 的概率从三条口令中随机抽一条，剩下的时间选当前最高分。到第 600 场，随机抽取的概率降到约 10%。验证和测试时完全关闭随机探索。</p>
+<p>这和课本里的 DQN 都会用下一步的估值修正当前判断。我的实验直接查表、改表，没有训练识别画面的神经网络，也没有让对手同步学习。<a href="#refs">[4–6]</a></p></section>
+<section id="strategy"><label>04　 /　 训练记录</label>
+<h2>训练越久，判断越稳吗？</h2>
+<p>我把原来的训练过程按同一个随机种子重跑一遍，每 50 场保存一次 Q 表。每次暂停学习，让这张表在同一批 60 个验证开局上独立作答。连同训练前的空表，一共留下 13 份记录。验证结果不会写回 Q 表。</p>
+<figure class="trace journal" id="journal">
+<label>查阅训练记录　 /　 <output id="episode">第 600 场</output></label>
+<div class="snap"><div><small>验证集场均净值</small><strong id="avg">3,255</strong></div><div><small>已尝试的组合</small><strong id="seen">27 / 36</strong></div><div><small>累计更新</small><strong id="updates">8,982 次</strong></div></div>
+<label for="point">拖动查看不同训练阶段</label>
+<input id="point" type="range" min="0" max="12" value="12" step="1">
+<div class="marks"><span>训练前</span><span>150 场</span><span>300 场</span><span>450 场</span><span>600 场</span></div>
+<div class="picker"><label for="state">观察状态</label><select id="state" aria-label="观察状态"><option>101</option></select></div>
+
+<table><thead><tr><th>动作</th><th>Q 值</th><th>尝试次数</th></tr></thead><tbody id="qrows"></tbody></table>
+<p id="choice" aria-live="polite"></p>
+<small>并列时按表格顺序选择。未尝试的动作初值为 0。验证净值按整局未打折的净交换计算，Q 值估计的是从当前状态开始的折扣回报。</small>
+</figure>
+<h3>同一个局面，AI 改了几次主意</h3>
+<p>选状态 <b>101</b>，也就是正面数量不落后、没有残血车、有人正在装填。第 50 场后，AI 会选换位。第 100 场后，它改选推进。第 150 场后，拉扯排到了第一。到第 450 场，换位又以约 7 分的微弱优势反超拉扯。评分快要打平时，一次更新就可能改变选择。</p>
+<p>整张表的表现也有起伏。训练前，三个动作同分，始终选推进，验证净值为 2,535。第 200 场升到 3,720，第 450 场回落到 2,940，最后是 3,255。我保留原定的第 600 场模型做测试，避免事后挑选曲线最高点。</p>
+<blockquote>600 场里，模型更新了 8,982 次，却只试过 36 个组合中的 27 个。切到状态 020，可以看到三条口令全是零。此时它选推进，只因为推进排在第一位。</blockquote>
+<a class="ref" href="lab.html#learn">从空表重新训练 ↗</a>　<a class="ref" download href="learning.csv?v=12">下载逐场验证和测试数据 ↓</a></section>
+<section id="end"><label>05　 /　 对照与复验</label>
+<h2>换一批开局，训练能胜过固定规则吗？</h2>
+<p>测试时，我冻结第 600 场的 Q 表，换上 60 个训练和验证都没用过的开局。每个开局让四种策略各跑一遍。它们用相同的集火和火力分配逻辑，区别在于全程固定一种口令，还是让 AI 每秒重新选择。</p>
+<figure class="results"><div class="legend">测试集场均净交换　 /　 每多保住一辆车，净值增加 900</div>
+<div class="rank"><span>固定换位</span><div><i style="width:27%"></i></div><b>1,080</b></div>
+<div class="rank"><span>固定推进</span><div><i style="width:66.75%"></i></div><b>2,670</b></div>
+<div class="rank trained"><span>AI 每秒选择</span><div><i style="width:83.625%"></i></div><b>3,345</b></div>
+<div class="rank"><span>固定拉扯</span><div><i style="width:90%"></i></div><b>3,600</b></div>
+<figcaption>橙色为网站展示的第三代模型。固定拉扯始终下达拉扯口令，是否倒车仍由每辆车的装填和距离条件决定。</figcaption></figure>
+<p>只看胜负，AI 对就近攻击的红方 60 场全胜。再看每场剩下多少兵力，结果就不同了。与固定推进相比，AI 场均多得 675。与固定拉扯相比，AI 场均少得 255。对照同一个开局，AI 有 <b>11 场更好、25 场持平、24 场更差</b>。</p>
+<h3>换一串随机数，结果会变吗？</h3>
+<p>训练中，先试哪条口令取决于随机数。我保留训练开局和顺序，只换探索用的随机种子，从空表再练四次。下面五张表都在第 600 场冻结，用同一批测试开局评分。</p>
+<table><thead><tr><th>探索种子</th><th>场均净值</th><th>与固定拉扯相比</th></tr></thead>
+<tbody><tr><td>417 · 展示模型</td><td>3,345</td><td>−255</td></tr><tr><td>418</td><td>3,720</td><td>+120</td></tr><tr><td>419</td><td>3,495</td><td>−105</td></tr><tr><td>420</td><td>2,835</td><td>−765</td></tr><tr><td>421</td><td>3,735</td><td>+135</td></tr></tbody></table>
+<p>五个模型在测试集上平均得到 3,426。五次都超过了固定推进，只有两次超过固定拉扯。它们共用同一批开局，只检验随机探索带来的波动，不能当成 300 个独立测试开局。</p>
+<blockquote>AI 学出了会随局面变化的策略。但在这张地图上，我还没有证据说明，学着切换口令能稳定胜过一直使用拉扯。</blockquote>
+<details><summary>为什么这里和“四代指挥官”排行榜不同？</summary>
+<p>排行榜比较每代的整体表现。第一代就近攻击，场均 150。第二代固定换位，场均 1,080。第三代学习切换，场均 3,345。第四代研究分兵，关闭了微操，自选集中时和第一代相同。原有的不退对照就是这里的固定推进。</p>
+<p>我在训练后补做了固定拉扯对照，沿用原有测试集，方便逐局核对。它和新增的四次训练记录在 <a href="learning.csv?v=12" download>learning.csv</a>。<a href="evaluation.csv?v=11" download>原四代明细</a>里同一开局按三个防守等级重复列出，不能视作三个独立样本。</p></details></section>
+<section id="flank"><label>06　 /　 换一个学习任务</label>
+<h2>为什么能赚 965 的选择，AI 却没选？</h2>
+<p>第三代每秒都要行动。第四代只在开局做一次决定，选全队集中、派一辆或派两辆袭矿。为了单独测分兵，两边正面都只就近攻击。AI 只知道矿区防守等级，无法预先看到这一局会怎样发展。</p>
+<p>这里可以把每种方案都试一遍。在每档防守下，三个方案用相同的 60 个训练开局各跑一次，共 540 局。每局用红方总损失减蓝方总损失打分。再取同一档、同一方案的平均分，选均值最高的一项。<b>这一步只比较整局回报的均值，不更新之前的 Q 表。</b></p>
+<table><thead><tr><th>防守等级</th><th>集中</th><th>派一辆</th><th>派两辆</th></tr></thead><tbody>
+<tr><td>严防</td><td><b>510</b></td><td>−850.9</td><td>−1,630</td></tr>
+<tr><td>普通</td><td><b>510</b></td><td>−2,508.5</td><td>−1,740</td></tr>
+<tr><td>空虚</td><td><b>510</b></td><td>−2,112.4</td><td>−975</td></tr></tbody></table>
+<small>表中为训练集场均净值，保留至多一位小数。三档防守都选择集中。</small>
+<p>可在普通防守的 60 个测试开局中，派一辆有 12 次优于集中。比如 8000 号开局，袭矿让对方损失 2,765，正面坦克交换却少赚 1,800，合计仍多赚 965。</p>
+<p><b>这 60 局在 AI 眼里都叫“普通防守”。</b>它只能给出同一个决定。即使再训练很多次，也只能把这一档的平均收益估得更准。要识别这 12 次机会，得先找到开局时能观察到、又能预测收益差异的信息。</p>
+<details><summary>展开核算 8000 号开局的袭矿收益</summary>
+<p>矿车重建费 1,400。按每模拟秒采矿 50、避险停采 6.3 秒、重建停采 21 秒估算，损失合计 1,400 + 315 + 1,050 = 2,765。估算假定有足够资金立即补造，未计车载矿物、排队和返程。<a href="#refs">[7–8]</a></p>
 <table><thead><tr><th>方案</th><th>袭矿收益</th><th>坦克交换变化</th><th>比集中</th></tr></thead><tbody>
 <tr><td>集中</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><td>派一辆</td><td>+2,765</td><td>−1,800</td><td><b>+965</b></td></tr>
 <tr><td>派两辆</td><td>+2,610</td><td>−5,400</td><td>−2,790</td></tr></tbody></table>
-<p>两辆车在 14.2 秒就击毁了矿车，避险时间缩短到 3.2 秒。补车费和补车时间相同，红方提前开始补车。更大的差距来自坦克交换，红方这回只损失了两辆犀牛。</p>
-<a class="ref" href="lab.html#compare">查看试派回放 ↗</a>　<a class="ref" href="lab.html#eco">调整补车时间与每秒产出 ↗</a>　<a class="ref" download href="raids.csv?v=11">下载 540 场分兵账单 ↓</a>
-<h3>为什么第四代仍然选择集中？</h3>
-<p>第四代根据训练开局的平均总净值决策。每档防守下的每个方案都跑 60 场，共 540 场。粗体标出各档均值最高的选择。</p>
-<table><thead><tr><th>矿区防守</th><th>全队集中</th><th>派一辆</th><th>派两辆</th></tr></thead><tbody>
-<tr><td>严防</td><td><b>510</b></td><td>−851</td><td>−1,630</td></tr>
-<tr><td>普通</td><td><b>510</b></td><td>−2,508</td><td>−1,740</td></tr>
-<tr><td>空虚</td><td><b>510</b></td><td>−2,112</td><td>−975</td></tr></tbody></table>
-<p>按训练均值，三档都选择集中。换到普通防守的 60 个测试开局，派一辆有 12 场优于集中，8000 号是其中之一。回放默认试派一辆，便于观察这次机会。切换「AI 自选」可以查看模型的实际决定。</p></section>
-<section id="end"><label>06　 /　 最终验证</label><h2>同样的 7 辆犀牛，谁保住得更多？</h2>
-<p>冻结策略，用 60 个未参与训练的开局测试。红方全程就近攻击。第四代自选集中，三档防守的表现完全相同。试派不计入自选成绩。</p>
-<figure class="results"><div class="legend">蓝方场均总净值　 /　 条形越长越好</div>
-<div class="rank"><span>一代　就近攻击</span><div><i style="width:4.17%"></i></div><b>150</b></div>
-<div class="rank"><span>二代　残血换位</span><div><i style="width:30%"></i></div><b>1,080</b></div>
-<div class="rank trained"><span>三代　学习拉扯</span><div><i style="width:92.92%"></i></div><b>3,345</b></div>
-<div class="rank trained"><span>四代　分兵决策</span><div><i style="width:4.17%"></i></div><b>150</b></div>
-<div class="rank control"><span>对照　始终推进</span><div><i style="width:74.17%"></i></div><b>2,670</b></div>
-<figcaption>对照组保留集火和火力分配，不撤退、不分兵。各组使用相同地图和开局。</figcaption></figure>
-<h3>什么时候倒车，比固定撤退更重要吗？</h3>
-<p>第二代赢了 39 场，第三代赢了 60 场。第三代比第二代场均多赚 2,265，比始终推进多赚 675，相当于平均多保住 0.75 辆犀牛。第三代同时增加了拉扯动作和学习机制，目前无法分开估计这两项各自的贡献。</p>
-<blockquote>第三代研究微操，第四代研究分兵。第四代关闭微操后选择集中，因此和第一代的成绩相同。衡量分兵收益时，应该和同一开局下的第一代比较。</blockquote>
-<p>这个结果只说明它能有效对付就近攻击的对手。下一步值得测试的是，当红方也学会集火和拉扯，集中兵力的优势还剩多少？</p>
-<details><summary>测试边界与样本划分</summary><p>早期单线实验使用开局 33–62。新地图的进退训练使用 1000–1599，全队留在正面。分兵选择使用 3000–3059，测试使用 8000–8059。种子只改变起始位置。只训练一次，无法估计不同训练种子的波动。</p>
-<p>新地图最长 22 秒，岩脊会阻断开火，已发射的炮弹锁定必中。每格折算 54 像素，每步推进 4 个计时单位，移动距离按速度乘 0.76。碰撞、视野、矿车行为与回防均有简化。结果不能用于预测真实选手胜负。</p></details>
-<a class="ref" href="lab.html#learn">重新训练并核对结果 ↗</a>　<a class="ref" download href="evaluation.csv?v=11">下载逐场测试明细 ↓</a></section>
+<p>回放默认试派一辆，切换到「AI 自选」才是按训练结果行动。<a href="lab.html#compare">查看回放</a>　<a href="lab.html#eco">调整经济假设</a>　<a download href="raids.csv?v=11">下载 540 场测试账单</a></p></details>
+<h3>下一次训练，我想先改一个变量</h3>
+<p>两个实验都让我注意到状态划分的代价。下一步我想在第三代的三个问题之外，加上“目前有多少辆车能打到对方”，先分成不足半数和至少半数两档。这样 Q 表会从 36 格变成 72 格。</p>
+<p>我会保持训练场数和动作不变，用新的测试开局同时检查两个数。一个是比固定拉扯多得多少分，另一个是还有多少格从未被试过。信息更细可能帮助判断开火时机，也可能让原本就稀少的样本更分散。这是下一轮要验证的假设。</p></section>
 <section id="refs"><label>资料与复现</label>
-<p>课程资料　第 33 章「AI 游戏」，第 153–156 页。选手思路来自战术笔记，未使用比赛录像训练。规则对照与强化学习使用同一战斗引擎。补兵速度和袭矿收益为假设值。</p>
+<h3>怎样重做这次实验？</h3>
+<p>训练开局编号为 1000–1599，验证用 2000–2059，分兵训练用 3000–3059，最终测试用 8000–8059。编号只改变初始位置。主实验使用同一张简化地图和固定对手，无法据此判断模型面对新地图或学习型对手的表现。</p>
+<p>在<a href="https://github.com/hugohe8380/Red-Alert-AI">项目仓库</a>中运行 <code>node learning.cjs</code>，可以重新训练五次、逐项比对展示模型的 Q 表和访问次数，并核对验证与测试数据。<a href="learning.csv?v=12" download>逐场数据</a>包含 780 条验证、180 条固定口令测试和 300 条学习策略测试。</p>
+<p>课程资料为第 33 章「AI 游戏」第 153–156 页。下列资料用于了解强化学习方法和模拟环境的参数。</p>
 <a href="https://gamefaqs.gamespot.com/pc/914165-command-and-conquer-red-alert-2/faqs/9899">[1] SRN · Red Alert 2 Strategy Guide，§3.2、§4.2 ↗</a>
 <a href="https://baike.baidu.com/item/灰熊坦克/19385399">[2] 灰熊坦克 · 基础参数 ↗</a>
 <a href="https://baike.baidu.com/item/犀牛坦克/9605851">[3] 犀牛坦克 · 基础参数 ↗</a>
@@ -193,10 +142,6 @@
 <a href="https://github.com/hugohe8380/Red-Alert-AI">实验代码、字段解释和复现步骤 ↗</a></section>
 </article></div></main>
 <footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>
-<script>
-const series=[['同预算 · 灰熊 9 对犀牛 7',-2760,-3780],['同数量 · 灰熊 10 对犀牛 10',-5260,-4810],['犀牛镜像 · 10 对 10',-330,2940],['灰熊镜像 · 10 对 10',-23,2380]]
-document.getElementById('plot').innerHTML=series.map(([name,a,b])=>'<h4>'+name+'</h4>'+[a,b].map(n=>'<div class="metric"><div><i style="left:'+(60+Math.min(n,0)/100)+'%;width:'+Math.abs(n)/100+'%"></i></div><b>'+(n>0?'+':'')+n.toLocaleString('en-US')+'</b></div>').join('')).join('')
-const links=document.querySelectorAll('aside a[href^="#"]')
-function track(){let active=0;links.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<160)active=i});links.forEach((a,i)=>a.classList.toggle('active',i===active))}
-track();addEventListener('scroll',track,{passive:true})
-</script></body></html>
+<script src="learning.js?v=12"></script>
+<script src="paper.js?v=12"></script>
+</body></html>
