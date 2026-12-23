@@ -69,18 +69,24 @@ function compareInit(){
   <b id="${id}Score"></b></div>
   <div class="land"><canvas id="${id}Field" width="1400" height="784" aria-label="${i?'右':'左'}侧同步战场"></canvas></div>
   <div class="caption"><b id="${id}Call"></b><div id="${id}Note"></div></div>
+  <details class="ledger" id="${id}Loss"><summary aria-label="展开双方损失明细"></summary><div class="costgrid"></div></details>
   </article>`).join('')}</div>
   <div class="controls">
   <button id="duoPlay" class="primary"></button><button title="从头回看" id="duoReset"><i>${icon('reset')}</i></button>
   <span id="duoTime"></span><input type="range" min="0" value="0" id="duoSeek" aria-label="同步回看">
   <select id="duoSpeed" aria-label="对照播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option></select>
   <label><input id="autoSlow" type="checkbox" checked>关键慢放</label></div>
-  <div id="moments" class="tabs"></div>
+  <div class="receiptTools"><div id="moments" class="tabs"></div><button id="closeBooks" class="outline">查看终局账单</button></div>
   <div class="key"><span>橙色 · 残血后撤</span><span>绿色 · 前压接替</span><span>青色 · 装填拉扯</span><span>黄色 · 袭矿</span><span>粉色 · 回防</span></div>
   <p>双方各 7 辆犀牛。第四代自选集中兵力，与第三代走法相同。点击「试派两辆袭矿」对照分兵的得失。拖动进度条可以逐帧核对。先结束的一侧停在最后一帧。<a class="redtext" href="#battle">单屏指挥与手动操作 ↗</a></p>
-  <details><summary>如何读战场和结算？</summary><p>蓝红双方各 7 辆犀牛，存活数包含袭矿和回防车辆。矿区在上方，横向岩脊阻断炮火。蓝方犀牛命中矿车后，矿车停止采矿并驶向精炼厂。红方按防守等级从现有车辆中调兵。净值计入坦克交换、实际停采时间与被毁矿车价值。坦克用参考截图作贴图，模型的其他视角由程序推算，地形、矿车与时间为教学模拟。</p></details>`
+  <details><summary>如何读战场和结算？</summary><p>蓝红双方各 7 辆犀牛，存活数包含袭矿和回防车辆。矿区在上方，横向岩脊阻断炮火。蓝方犀牛命中矿车后，矿车停止采矿并驶向精炼厂。红方按防守等级从现有车辆中调兵。展开蓝红损失栏可核对明细。每辆犀牛 900，矿车 1,400。矿车被毁前按实际避险时间计损，被毁后一次计入重建期间预计少采的收入（21 秒 × 50）。战场胜负按存活数判断。坦克用参考截图作贴图，模型的其他视角由程序推算，地形、矿车与时间为教学模拟。</p></details>`
   for(const id of panelIds)$(id+'Field').getContext('2d').scale(1.4,1.4)
   $('pairZone').value='1'
+  $('closeBooks').onclick=()=>{
+    runBoth=false;tick=limit;paintPair()
+    for(const id of panelIds)$(id+'Loss').open=true
+    $('leftLoss').scrollIntoView({block:'center'})
+  }
   $('duoPlay').onclick=togglePair
   $('duoReset').onclick=()=>{runBoth=false;tick=0;paintPair()}
   $('duoSeek').oninput=e=>{tick=+e.target.value;runBoth=false;paintPair()}
@@ -166,20 +172,21 @@ function paintPair(){
     c=$(id+'Field').getContext('2d')
     draw(f,frames)
     c=prior
+    const l=fillLedger($(id+'Loss'),f)
     const [a,b]=tally(f),living=f.units.filter(u=>u.hp)
     $(id+'Score').innerHTML='<span class="bluetext">蓝 '+a+'</span>　<span class="redtext">红 '+b+'</span>'
     const count=key=>living.filter(u=>u[key]).length
     let call=g<2?stages[g]:orders[f.order?.action??decide(f,model.q).action]
     let note=explanations[g]
     if(f.n){
-      note='击毁 '+(7-b)+'　损失 '+(7-a)+'　净值 '+(trade(f)+income(f))
+      note='击毁 '+(7-b)+'　损失 '+(7-a)
       if(count('back'))call+=' · '+count('back')+' 辆后撤'
       else if(count('kiting'))call+=' · '+count('kiting')+' 辆倒车'
     }
     if(g===3){
       let k=f.units.filter(u=>u.raid).length
       call=!k?'AI 自选 · 全队集中':'试派 '+k+' 辆 · '+(!f.mine.hp?'摧毁矿车':!count('raid')?'袭矿队全灭':f.mine.x>750?'矿车避险':count('guard')?'红方回防':'沿上路袭矿')
-      note=!k?'与第三代同策　净值 '+trade(f):'矿车 '+f.mine.hp+'/400　停采 '+(f.mine.stopped/10).toFixed(1)+'s　净值 '+(trade(f)+income(f))
+      note=!k?'与第三代同策':l.rebuild?'补车 1,400　预计少采 '+credits(l.flee+l.production):'矿车 '+f.mine.hp+'/400　避险 '+timeLabel(l.fleeTicks)
     }
     $(id+'Call').textContent=end?'结束 · '+(f.n/10).toFixed(1)+'s　'+(a===b?'战平':a>b?'蓝方占优':'红方占优'):call
     $(id+'Note').textContent=note

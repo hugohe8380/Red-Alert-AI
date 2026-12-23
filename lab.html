@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实际体验 · 红警 AI 实验室 · Hugo</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head><body>
 <header><div class="wrap top">
 <a class="brand" href="./"><svg viewBox="0 0 54 40" width="49" fill="currentColor"><path d="M8 14h7l4-8h15l4 5h14v4H38l-1 4H5zM5 21h36l6 6-6 8H8L1 27z"/><path fill="white" d="M9 25h30l-2 5H11z"/><path d="M14 24h3v7h-3zm9 0h3v7h-3zm9 0h3v7h-3z"/></svg>← 研究正文</a>
@@ -50,7 +50,8 @@
 </aside></div>
 <div class="below">
 <article class="card"><h2><i data-i="chart"></i>实时战报<small id="status"></small></h2>
-<div id="stats"></div><p id="reading"></p></article>
+<div id="stats"></div>
+<details class="ledger" id="singleLoss" open><summary></summary><div class="costgrid"></div></details><p id="reading"></p></article>
 <article class="card"><h2><i data-i="pulse"></i>决策记录</h2><div id="logs"></div></article></div>
 <article class="card compare" hidden><h2>自定义规则对照 <small>消融实验</small></h2>
 <p>让蓝方每次少用一项技巧，看哪一项最影响胜负。每组复用相同的 30 个初始阵型，沿用上方编组和红方设置。</p>
@@ -66,5 +67,5 @@
 <p><b>02　试着亲自指挥</b><br>先选「自定义策略 / 手动指挥」，再点「手动指挥」。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
 <p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
 </dialog>
-<script src="engine.js?v=8"></script><script src="commander.js?v=8"></script><script src="model.js?v=8"></script><script src="armor.js?v=8"></script><script src="vehicles.js?v=8"></script><script src="compare.js?v=8"></script><script src="battle.js?v=8"></script><script src="study.js?v=8"></script>
+<script src="engine.js?v=9"></script><script src="commander.js?v=9"></script><script src="model.js?v=9"></script><script src="armor.js?v=9"></script><script src="vehicles.js?v=9"></script><script src="ledger.js?v=9"></script><script src="compare.js?v=9"></script><script src="battle.js?v=9"></script><script src="study.js?v=9"></script>
 </body></html>

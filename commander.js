@@ -4,7 +4,21 @@ const zones=['严防','普通','空虚']
 const stages=['就近攻击','残血换位','学习拉扯','分兵决策']
 const bestIndex=row=>row.indexOf(Math.max(...row))
 const lookup=(q,key)=>q[key]||[0,0,0]
-const income=s=>s.mine.stopped*5+(!s.mine.hp?1400:0)
+// 56 game seconds at 15 frames/second, 4 frames per simulation tick.
+// stopped counts only live evasion. Charge the entire replacement interval
+// once on destruction, including any part that extends beyond the replay.
+const economy={miner:1400,build:56*15/40,rate:50}
+function losses(s,terms=economy){
+  const [a,b]=tally(s),blueCount=s.counts[0]-a,redCount=s.counts[1]-b
+  const blueTank=blueCount*tanks[s.units[0].kind].cost
+  const redTank=redCount*tanks[s.units.at(-1).kind].cost
+  const destroyed=!!s.mine&&!s.mine.hp
+  const rebuild=destroyed?terms.miner:0
+  const fleeTicks=s.mine?.stopped||0,buildTicks=destroyed?Math.round(terms.build*10):0
+  const flee=fleeTicks*terms.rate/10,production=buildTicks*terms.rate/10
+  const blue=blueTank,red=redTank+rebuild+flee+production
+  return {blueCount,redCount,blueTank,redTank,fleeTicks,buildTicks,rebuild,flee,production,blue,red,net:red-blue}
+}
 setups.mirror=['r','r',7,7]
 function detachment(seed,k,z=1,setup='mirror'){
   const s=formation(seed,setup)
@@ -41,7 +55,7 @@ function mineStep(s){
     if(m.panic>0){m.x=Math.min(884,m.x+3.7);m.panic--}
     else m.x=Math.max(747,m.x-3.7)
   }
-  if(!m.hp||m.x>750)m.stopped++
+  if(m.hp&&m.x>750)m.stopped++
   if(!raiders.length)for(let u of s.units)u.guard=false
 }
 function targets(s,a,alive){
@@ -131,21 +145,27 @@ function learn(n=600,progress=()=>{}){
   for(let i=0;i<60;i++){
     for(let k=0;k<3;k++)for(let z=0;z<3;z++){
       const s=episode(3000+i,2,k,q,z)
-      returns[z][k]+=(trade(s)+income(s))/60
+      returns[z][k]+=losses(s).net
     }
     if(i%5===4)progress(n+(i+1)*9)
   }
-  return {q,visits,returns}
+  return {q,visits,returns:returns.map(row=>row.map(sum=>sum/60))}
+}
+const ledgerColumns='seed,zone,stage,sent,tank_trade,stopped_ticks,miner_destroyed,raiders_lost,net,blue_tanks_lost,red_tanks_lost,blue_tank_cost,red_tank_cost,miner_cost,evasion_ticks,rebuild_ticks,evasion_loss,rebuild_income_loss,blue_loss,red_loss'
+function ledgerRow(s,seed,z,stage,k){
+  const l=losses(s)
+  return [seed,z,stage,k,trade(s),l.fleeTicks+l.buildTicks,+!s.mine.hp,s.units.filter(u=>u.raid&&!u.hp).length,l.net,
+    l.blueCount,l.redCount,l.blueTank,l.redTank,l.rebuild,l.fleeTicks,l.buildTicks,l.flee,l.production,l.blue,l.red].join(',')
 }
 function evaluateModel(model){
-  const lines=['seed,zone,stage,sent,tank_trade,stopped_ticks,miner_destroyed,raiders_lost,net'],total=[0,0,0,0,0],byZone=zones.map(()=>[0,0,0,0,0])
+  const lines=[ledgerColumns],total=[0,0,0,0,0],byZone=zones.map(()=>[0,0,0,0,0])
   for(let seed=8000;seed<8060;seed++){
     const base=[0,1,2,3,4].map(stage=>stage===3?null:episode(seed,stage,0,model.q))
     zones.forEach((_,z)=>[...stages,'不退对照'].forEach((name,stage)=>{
       const k=stage===3?bestIndex(model.returns[z]):0
       const s=base[stage]||episode(seed,3,k,model.q,z)
-      const net=trade(s)+income(s)
-      lines.push([seed,z,stage,k,trade(s),s.mine.stopped,+!s.mine.hp,s.units.filter(u=>u.raid&&!u.hp).length,net].join(','))
+      const net=losses(s).net
+      lines.push(ledgerRow(s,seed,z,stage,k))
       total[stage]+=net;byZone[z][stage]+=net
     }))
   }

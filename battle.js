@@ -70,7 +70,8 @@ function update(){
   $('seek').max=max||1;$('seek').value=s.n;$('seek').style.setProperty('--progress',s.n/(max||1)*100+'%')
   $('play').innerHTML='<i>'+icon(playing?'pause':'play')+'</i>'
   $('start').innerHTML=$('play').innerHTML+(playing?'暂停对战':end?'再战一局':s.n?'继续对战':'开始对战')
-  $('stats').innerHTML=[['蓝方击毁',s.counts[1]-r],['蓝方损失',s.counts[0]-l],['净交换',(s.counts[1]-r)*tanks[s.units.at(-1).kind].cost-(s.counts[0]-l)*tanks[s.units[0].kind].cost],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+  $('stats').innerHTML=[['蓝方击毁',s.counts[1]-r],['蓝方损失',s.counts[0]-l],['坦克净交换',(s.counts[1]-r)*tanks[s.units.at(-1).kind].cost-(s.counts[0]-l)*tanks[s.units[0].kind].cost],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+  const bill=fillLedger($('singleLoss'),s)
   const retreat=s.units.slice(0,s.counts[0]).filter(u=>u.hp&&u.back)
   $('reading').textContent=s.n?'蓝方累计选定或更换目标 '+s.commands[0]+' 次，红方 '+s.commands[1]+' 次。溢出伤害为超过目标剩余生命的伤害。':'尝试关闭火力分配，观察蓝方有多少伤害浪费在已经被摧毁的目标上。'
   let log=s.events.slice(0,3).map(([n,b,a])=>'<div><code>'+tm(n)+'.'+n%10+'</code>'+unit(a)+' 击毁了 '+unit(b)+'</div>').join('')
@@ -93,9 +94,9 @@ function update(){
     if(g===3){
       const raid=s.mine
       text+='<b>'+(k?'试派 '+k+' 辆 · AI 建议集中':'AI 自选 · 全队集中')+'</b>'
-      text+='<p>开局正面 '+(7-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，停采 '+(raid.stopped/10).toFixed(1)+' 秒。</p>'
-      if(end)text+='<b>总净值 '+(trade(s)+income(s))+'</b>'
-      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，侧翼阻断 '+income(s)+'，袭矿车损失 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':k?'观察上方矿道。矿车中弹会尝试返回精炼厂。':'本档训练中，全队集中平均净值最高。切换到试派，观察正面损失能否被袭矿收入抵消。'
+      text+='<p>开局正面 '+(7-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，避险 '+timeLabel(bill.fleeTicks)+'。</p>'
+      if(end)text+='<b>'+edge(bill.net)+'</b>'
+      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，矿区损失 '+credits(bill.red-bill.redTank)+'。蓝方损失已含袭矿车 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':k?'观察上方矿道。矿车中弹会尝试返回精炼厂。':'本档训练中，全队集中平均净值最高。切换到试派，观察正面损失能否被袭矿收入抵消。'
     }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆犀牛减 900。'
     $('command').innerHTML=text
   }

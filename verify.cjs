@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict')
 const read=f=>require('node:fs').readFileSync(__dirname+'/'+f,'utf8').replaceAll('\r','')
-const {advance,detachment,finished,frozen,bestIndex,trade,income,evaluateModel}=new Function(
+const {advance,detachment,finished,frozen,bestIndex,trade,losses,economy,evaluateModel}=new Function(
   ['engine.js','commander.js','model.js'].map(read).join('\n')+
-  '\nreturn {advance,detachment,finished,frozen,bestIndex,trade,income,evaluateModel}')()
+  '\nreturn {advance,detachment,finished,frozen,bestIndex,trade,losses,economy,evaluateModel}')()
 function replay(g,z=1,k=bestIndex(frozen.returns[z])){
   const frames=[detachment(8000,g===3?k:0,z)]
   while(!finished(frames.at(-1))){
@@ -34,10 +34,26 @@ const guard=raid[118].units.find(a=>a.guard)
 assert(guard.team&&raid[141].units[guard.id].y<guard.y-50)
 assert.equal(raid.findIndex(s=>s.mine.hp<400),110)
 assert.equal(raid.findIndex(s=>!s.mine.hp),142)
-assert.equal(raid.at(-1).mine.stopped,104)
-assert.deepEqual([first,second,third,fourth].map(r=>trade(r.at(-1))+income(r.at(-1))),[900,3600,2700,2700])
+assert.equal(raid.at(-1).mine.stopped,32)
+assert.deepEqual([first,second,third,fourth].map(r=>losses(r.at(-1)).net),[900,3600,2700,2700])
 assert.deepEqual([0,1,2].map(z=>Math.max(...replay(3,z,2).map(f=>f.units.filter(u=>u.guard).length))),[2,1,0])
-assert.equal(trade(raid.at(-1))+income(raid.at(-1)),120)
+const bill=losses(raid.at(-1))
+assert.deepEqual([bill.blue,bill.red,bill.net],[6300,7110,810])
+assert.deepEqual([bill.redTank,bill.rebuild,bill.flee,bill.production],[4500,1400,160,1050])
+assert.equal(losses(raid[141]).production,0)
+assert.equal(losses(raid[142]).production,1050)
+assert.equal(losses(raid[142]).flee,bill.flee)
+assert.equal(losses(raid.at(-1),{...economy,build:0}).net,-240)
+assert.equal(losses(raid.at(-1),{...economy,rate:0}).net,-400)
+assert.equal(losses(replay(3,1,1).at(-1)).net,3665)
+for(const line of read('raids.csv').trimEnd().split('\n').slice(1)){
+  const [seed,z,g,k,trade,ticks,dead,lost,net,bc,rc,bt,rt,cost,evade,build,e,p,blue,red]=line.split(',').map(Number)
+  assert.equal(blue,bc*900)
+  assert.equal(red,rc*900+dead*1400+(evade+dead*210)*5)
+  assert.equal(ticks,evade+build)
+  assert.equal(red-blue,net)
+  assert.equal(net,trade+cost+e+p)
+}
 const result=evaluateModel(frozen)
 assert.equal(result.csv,read('evaluation.csv'))
 assert.deepEqual(result.total,frozen.totals)

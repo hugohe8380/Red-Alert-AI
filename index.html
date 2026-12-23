@@ -133,23 +133,34 @@
 <p>红警 08 的战术笔记让我注意到补兵需要稳定的收入，月亮 3 的思路则是让对手少采矿。既然保住一辆车值 900，抽一辆车离开正面，能从对手的矿区赚回多少？</p></section>
 <section id="flank"><label>05　 /　 第二次实验 · 学习分兵</label><h2>打掉矿车，值得少两门炮吗？</h2>
 <p>第四代沿用第三代的进退策略，开局另选集中、派一辆或派两辆。袭矿车从原有 7 辆中抽出。严防时，红方提前抽两辆回防，普通防守较晚抽一辆，矿区空虚时不主动调车。模型提前知道防守等级。</p>
-<p>矿车有 400 生命，受击后向精炼厂撤离。离开采矿点或被毁后，每秒计 50 停采损失，结算到战斗结束。矿车被毁另计 1,400 重建费。坦克净交换已包括侧翼损车。</p>
-<div class="formula">总净值 = 全场坦克净交换 + 停采秒数 × 50 + 被毁矿车重建费</div>
-<h3>同一个开局，重打三次</h3>
-<p>8000 号开局，普通防守。试派两辆时，11 秒矿车中弹，11.8 秒红方调车回防，14.2 秒矿车被毁。最后蓝方全灭，红方还剩两辆。</p>
-<table><thead><tr><th>试验方案</th><th>坦克净交换</th><th>矿区收益</th><th>总净值</th></tr></thead><tbody>
-<tr><td>集中</td><td>2,700</td><td>0</td><td>2,700</td></tr>
-<tr><td>派一辆</td><td>900</td><td>1,955</td><td><b>2,855</b></td></tr>
-<tr><td>派两辆</td><td>−1,800</td><td>1,920</td><td>120</td></tr></tbody></table>
-<p>试派一辆多赚 155，派两辆却少赚 2,580。两种方案都摧毁了矿车，差距主要来自正面。打开同步对照，切换「第四代」下的试派选项，就能重放这三种结果。</p>
-<a class="ref" href="lab.html#compare">查看试派回放 ↗</a>　<a class="ref" href="lab.html#eco">调整停采收益 ↗</a>
+<h3>补一辆矿车，要付出两笔钱</h3>
+<p>第一笔是重建费 1,400。第二笔是新车出厂前少采的矿。按单座战车工厂、资金充足、立即补造估算，造车约需 56 个游戏秒。游戏计时每秒 15 帧，本站每模拟秒推进 40 帧，换算下来是 21 秒。<a href="#refs">[7–8]</a></p>
+<p>我沿用每模拟秒采矿 50 的假设。矿车一旦被毁，补车期间还会少采 21 × 50 = 1,050。即使交火提前结束，也计满这段时间。矿车被毁前躲避炮火的停采时间单独计算。若矿车活下来，只算实际避险停采。</p>
+<div class="formula">红方经济损失 = 犀牛损失数 × 900 + 矿车重建费 + 避险少采 + 重建少采</div>
+<h3>同一场交火，蓝方全灭，谁的经济损失更大？</h3>
+<p>8000 号开局，普通防守。试派两辆时，11 秒矿车中弹，11.8 秒红方调车回防，14.2 秒矿车被毁。蓝方 7 辆犀牛全损，红方损失 5 辆。两辆袭矿车已经算在蓝方的 7 辆里。</p>
+<table><thead><tr><th>损失项目</th><th>蓝方</th><th>红方</th></tr></thead><tbody>
+<tr><td>犀牛坦克</td><td>7 × 900 = 6,300</td><td>5 × 900 = 4,500</td></tr>
+<tr><td>矿车重建</td><td>—</td><td>1,400</td></tr>
+<tr><td>避险少采</td><td>—</td><td>3.2 × 50 = 160</td></tr>
+<tr><td>重建少采</td><td>—</td><td>21 × 50 = 1,050</td></tr>
+<tr><td>预计总损失</td><td><b>6,300</b></td><td><b>7,110</b></td></tr></tbody></table>
+<blockquote>红方还剩两辆车，守住了战场，预计经济损失却比蓝方多 810。若只算车辆造价，反而是蓝方多损失 400。</blockquote>
+<small>矿车在模拟中有 400 生命。只模拟红方矿区受袭，未计车载矿物、排队、驶回矿区、其他矿车替补或占领战场的收益。少采金额是按固定产出估计的机会成本。</small>
+<h3>换个派车数，再算一次</h3>
+<table><thead><tr><th>方案</th><th>蓝方损失</th><th>红方损失</th><th>蓝方少损</th></tr></thead><tbody>
+<tr><td>集中</td><td>3,600</td><td>6,300</td><td>2,700</td></tr>
+<tr><td>派一辆</td><td>4,500</td><td>8,165</td><td><b>3,665</b></td></tr>
+<tr><td>派两辆</td><td>6,300</td><td>7,110</td><td>810</td></tr></tbody></table>
+<p>蓝方净值按红方总损失减去蓝方总损失计算。这一局，相比集中，派一辆的净值提高 965，派两辆却降低 1,890。两种方案都击毁了矿车，正面战损决定了差距。</p>
+<a class="ref" href="lab.html#compare">查看试派回放 ↗</a>　<a class="ref" href="lab.html#eco">调整补车时间与每秒产出 ↗</a>　<a class="ref" download href="raids.csv">下载 540 场分兵账单 ↓</a>
 <h3>为什么第四代仍然选择集中？</h3>
 <p>第四代根据训练开局的平均总净值决策。每档防守下的每个方案都跑 60 场，共 540 场。粗体标出各档均值最高的选择。</p>
 <table><thead><tr><th>矿区防守</th><th>全队集中</th><th>派一辆</th><th>派两辆</th></tr></thead><tbody>
-<tr><td>严防</td><td><b>3,405</b></td><td>835</td><td>−1,496</td></tr>
-<tr><td>普通</td><td><b>3,405</b></td><td>1,077</td><td>−1,127</td></tr>
-<tr><td>空虚</td><td><b>3,405</b></td><td>659</td><td>−420</td></tr></tbody></table>
-<p>三档都是集中更划算。第四代只按防守等级选方案，分不清同一档里哪些开局特别适合绕后。因此它错过了 8000 号开局中那 155 的额外收益。</p></section>
+<tr><td>严防</td><td><b>3,405</b></td><td>907</td><td>−582</td></tr>
+<tr><td>普通</td><td><b>3,405</b></td><td>1,952</td><td>−330</td></tr>
+<tr><td>空虚</td><td><b>3,405</b></td><td>1,547</td><td>330</td></tr></tbody></table>
+<p>三档都是集中更划算。第四代只按防守等级选方案，分不清同一档里哪些开局特别适合绕后。因此它错过了 8000 号开局中那 965 的额外收益。</p></section>
 <section id="end"><label>06　 /　 最终验证</label><h2>同样的 7 辆犀牛，谁保住得更多？</h2>
 <p>冻结策略，用 60 个未参与训练的开局测试。红方全程就近攻击。第四代自选集中，三档防守的表现完全相同。试派不计入自选成绩。</p>
 <figure class="results"><div class="legend">蓝方场均总净值　 /　 条形越长越好</div>
@@ -165,7 +176,7 @@
 <p>这个结果只说明它能有效对付就近攻击的对手。下一步值得测试的是，当红方也学会集火和拉扯，集中兵力的优势还剩多少？</p>
 <details><summary>测试边界与样本划分</summary><p>早期单线实验使用开局 33–62。新地图的进退训练使用 1000–1599，全队留在正面。分兵选择使用 3000–3059，测试使用 8000–8059。种子只改变起始位置。只训练一次，无法估计不同训练种子的波动。</p>
 <p>新地图最长 22 秒，岩脊会阻断开火，已发射的炮弹锁定必中。每格折算 54 像素，每步推进 4 个计时单位，移动距离按速度乘 0.76。碰撞、视野、矿车行为与回防均有简化。结果不能用于预测真实选手胜负。</p></details>
-<a class="ref" href="lab.html#learn">重新训练并核对结果 ↗</a>　<a class="ref" download href="evaluation.csv?v=8">下载逐场测试明细 ↓</a></section>
+<a class="ref" href="lab.html#learn">重新训练并核对结果 ↗</a>　<a class="ref" download href="evaluation.csv?v=9">下载逐场测试明细 ↓</a></section>
 <section id="refs"><label>资料与复现</label>
 <p>课程资料　第 33 章「AI 游戏」，第 153–156 页。选手思路来自战术笔记，未使用比赛录像训练。规则对照与强化学习使用同一战斗引擎。补兵速度和袭矿收益为假设值。</p>
 <a href="https://gamefaqs.gamespot.com/pc/914165-command-and-conquer-red-alert-2/faqs/9899">[1] SRN · Red Alert 2 Strategy Guide，§3.2、§4.2 ↗</a>
@@ -175,6 +186,8 @@
 <a href="https://doi.org/10.1007/BF00992698">[4] Watkins & Dayan · Q-learning，1992 ↗</a>
 <a href="https://doi.org/10.1038/nature14236">[5] Mnih 等 · 从游戏画面学习控制策略，2015 ↗</a>
 <a href="https://www.nature.com/articles/s41586-019-1724-z">[6] Vinyals 等 · AlphaStar 与多智能体强化学习，2019 ↗</a>
+<a href="https://www.cheatbook.de/wfiles/ccreda2time.htm">[7] Red Alert 2 Time Study · 矿车造价和建造计时 ↗</a>
+<a href="https://modenc.renegadeprojects.com/Game_Speed">[8] ModEnc · 游戏时钟与帧率 ↗</a>
 <a href="https://github.com/hugohe8380/Red-Alert-AI">实验代码、字段解释和复现步骤 ↗</a></section>
 </article></div></main>
 <footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>

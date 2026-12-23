@@ -96,3 +96,33 @@ dialog{border:0;max-width:min(92%,520px);border-radius:14px;padding:30px;color:v
 #moments button:last-child{border-color:#8f403c;color:#aa312b}
 #moments button:last-child:hover{background:#fbe4dc}
 @media(max-width:950px){#compare .heading{flex-wrap:wrap;gap:10px}}
+
+/* Costs in game credits */
+.ledger{margin:0;padding:0;border-top:1px solid #e5e9ef;font-variant-numeric:tabular-nums}
+.ledger>summary{display:flex;align-items:center;gap:15px;padding:10px 16px;font-size:14px;background:#f8fafc;font-weight:500;list-style:none}
+.ledger>summary::-webkit-details-marker{display:none}
+.ledger>summary:hover{background:#edf3fa}
+.ledger>summary strong{margin-left:auto}
+.ledger>summary:after{content:"";border:solid #64748b;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(45deg);margin-top:-3px}
+.ledger[open]>summary:after{transform:rotate(225deg);margin-top:4px}
+.costgrid{font-size:14px;line-height:1.55;padding:8px 16px 13px;font-variant-numeric:tabular-nums}
+.costrow{display:grid;grid-template-columns:1fr 1.26fr 1.4fr;text-align:right;gap:4px;padding:4px 0}
+.costrow span:first-child{text-align:left;color:var(--muted)}
+.costrow:first-child,.costrow:nth-last-child(2):has(+.costnote),.costrow:last-child{font-weight:bold;border-bottom:1px solid var(--line)}
+.costrow:first-child span:nth-child(2){color:#235abe}
+.costrow:first-child span:last-child{color:#bb382b}
+.costnote{color:var(--muted);font-size:13px;padding-top:10px}
+#singleLoss{margin-top:18px}
+.receiptTools,.receiptHead{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin:14px 0}
+.receiptTools #moments,.receiptHead h2{margin:0}
+#closeBooks{font-size:13px;padding:7px 12px}
+.receiptPlay{display:grid;grid-template-columns:1fr 1.1fr;gap:3vw;align-items:center}
+.receiptPlay .costgrid{background:#f7f9fb;border-radius:10px}
+.receiptPlay a{font-size:14px;margin-left:10px}
+.receiptPlay .row label{width:100%;display:flex;align-items:center;gap:10px}
+.receiptPlay input{min-width:48px;flex:1}
+.receiptPlay .note{font-size:15px;margin-top:10px}
+#account p a{text-decoration:underline}
+@media(max-width:980px){.receiptPlay{grid-template-columns:1fr}.ledger>summary{font-size:12px;gap:8px;padding:8px 10px}.costgrid{padding:8px 10px;font-size:13px}}
+@media(max-width:760px){.ledger>summary{font-size:11px;padding:6px 8px}.costgrid{font-size:12px}.costnote{font-size:11px}.receiptPlay .row label{gap:5px;font-size:13px}.receiptPlay a{display:block;margin:10px 0}.receiptTools{margin:9px 0}.receiptPlay .row input{width:90px}}
+
