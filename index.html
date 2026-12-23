@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>微操能值多少钱？｜Hugo 的红警 2 策略研究</title>
 <meta name="description" content="从灰熊与犀牛的单位参数出发，用 480 场主实验和 150 场补充模拟，研究 AI 如何分配火力、评估战损和学习战略。">
-<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="paper.css?v=2">
 </head>
 <body>
 <header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
 <nav><a href="#data">单位数据</a><a href="#method">研究方法</a><a href="#findings">实验结果</a><a href="#strategy">战略学习</a></nav>
-<a class="app" href="lab.html">交互附录 ↗</a></div></header>
+</div></header>
 <main id="top">
 <div class="width lead">
 <div class="intro">
@@ -53,7 +53,7 @@
 <figcaption>《红色警戒 2》原版　 /　 普通级　 /　 侧视结构示意</figcaption></figure>
 </div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">00　问题从哪里来</a><a href="#data">01　核对单位数据</a><a href="#method">02　把微操写成规则</a><a href="#findings">03　用战损检验直觉</a><a href="#follow">03 B　复验撤退时机</a><a href="#strategy">04　研究高手的选择</a><a href="#learning">05　让策略自己学习</a><a href="#end">06　结论与局限</a><a href="#refs">资料与复现 ↘</a></aside>
+<aside><strong>研究目录</strong><a href="#start">00　问题从哪里来</a><a href="#data">01　核对单位数据</a><a href="#method">02　把微操写成规则</a><a href="#findings">03　用战损检验直觉</a><a href="#follow">03 B　复验撤退时机</a><a href="#strategy">04　研究高手的选择</a><a href="#learning">05　让策略自己学习</a><a href="#end">06　结论与局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
 <article>
 <section id="start"><label>00　 /　 研究起点</label>
 <h2>我先做错了一次对照</h2>
@@ -135,7 +135,7 @@
 <script>
 const series=[['同预算 · 灰熊 9 对犀牛 7',-2760,-3780],['同数量 · 灰熊 10 对犀牛 10',-5260,-4810],['犀牛镜像 · 10 对 10',-330,2940],['灰熊镜像 · 10 对 10',-23,2380]]
 document.getElementById('plot').innerHTML=series.map(([name,a,b])=>'<h4>'+name+'</h4>'+[a,b].map(n=>'<div class="metric"><div><i style="left:'+(60+Math.min(n,0)/100)+'%;width:'+Math.abs(n)/100+'%"></i></div><b>'+(n>0?'+':'')+n.toLocaleString('en-US')+'</b></div>').join('')).join('')
-const links=document.querySelectorAll('aside a')
+const links=document.querySelectorAll('aside a[href^="#"]')
 function track(){let active=0;links.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<160)active=i});links.forEach((a,i)=>a.classList.toggle('active',i===active))}
 track();addEventListener('scroll',track,{passive:true})
 </script></body></html>

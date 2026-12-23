@@ -14,3 +14,7 @@ details{border:1px solid var(--rule);padding:13px 20px;margin:26px 0}summary{cur
 @media(max-width:1000px){nav{gap:16px}.width{width:92%}.body{gap:5%}aside{font-size:13px}.lead{gap:3%;grid-template-columns:1fr 1fr}.fighead,figcaption{font-size:10px}.intro p{margin-bottom:20px}h1{margin:15px 0}}
 @media(max-width:800px){.width{max-width:650px;width:89%}nav,aside{display:none}.lead,.body{display:block}.lead{padding:35px 0}.plate{margin-top:34px}.body{padding-top:35px}header .width{height:63px}h1{font-size:clamp(33px,10vw,55px);margin:20px 0}.brand{font-size:16px}.brand b{width:29px;height:29px}.app,.eyebrow,label{font-size:12px}.intro p{max-width:none}.read{padding:8px 16px;font-size:14px}.plate svg{margin:12px 0}article p,li{font-size:16px}section{margin-bottom:33px;padding-bottom:30px}blockquote{padding:16px;font-size:19px}td,th{font-size:13px;padding:10px 5px}.shots,.results{padding:18px 12px}.legend,small,.results figcaption{font-size:12px}.formula{font-size:14px;padding:15px 10px}h3{font-size:21px}footer.width{font-size:11px}#refs{overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+aside .app{justify-self:start;margin-top:6px;color:var(--accent)}
+aside .app:hover{color:var(--ink)}
+@media(min-width:801px){aside{max-height:calc(100dvh - 130px);overflow-y:auto;padding-bottom:6px}}
+@media(max-width:800px){aside{display:block;position:static;margin-bottom:28px}aside>:not(.app){display:none}aside .app{display:inline-block;margin:0;font-size:15px}}
