@@ -32,7 +32,7 @@ const zone=()=>Number($('zone').value)
 const sent=()=>gen()===3?(+$('dispatch').value<0?bestIndex(model.returns[zone()]):+$('dispatch').value):0
 $('seed').innerHTML=Array.from({length:60},(_,i)=>'<option>'+(8000+i)+'</option>').join('')
 let controlFrames=[]
-let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
+let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=true,selected=new Set(),drag=null,snd=false,ctx
 function draw(sFrame=s,history=hist,markers=true){
   const frame=sFrame;render(frame,history,markers)
 }
@@ -121,7 +121,12 @@ $('start').onclick=$('play').onclick=toggle
 $('reset').onclick=reset
 $('guide').onclick=()=>{playing=false;update();$('help').showModal()}
 document.querySelector('.close').onclick=()=>$('help').close()
-$('vision').onclick=()=>{vision=!vision;$('vision').classList.toggle('on',vision);draw()}
+function syncVisionButton(){
+  $('vision').classList.toggle('on',vision)
+  $('vision').setAttribute('aria-pressed',String(vision))
+}
+syncVisionButton()
+$('vision').onclick=()=>{vision=!vision;syncVisionButton();draw()}
 $('full').onclick=()=>$('screen').classList.toggle('large')
 function audioIcon(){$('sound').innerHTML='<i>'+icon(snd?'sound':'mute')+'</i>'}
 audioIcon()
