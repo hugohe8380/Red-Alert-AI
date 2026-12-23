@@ -6,7 +6,7 @@ $('run').onclick=()=>{
     const rows=[expert,{...expert,focus:false},{...expert,pull:false},{...expert,split:false},basic].map((p,i)=>{
       let wins=0,loss=0,waste=0
       for(let seed=33;seed<63;seed++){
-        let d=duel(seed,p,red),[a,b]=tally(d)
+        let d=duel(seed,p,red,$('setup').value),[a,b]=tally(d)
         wins+=a>b;loss+=a<b;waste+=d.waste[0]
       }
       return [['全部开启','关闭集火','关闭撤退','关闭分配','全部关闭'][i],wins,wins+' 胜 / '+loss+' 负 · '+(waste/30).toFixed(1)]

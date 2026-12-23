@@ -54,3 +54,5 @@ dialog{border:0;max-width:min(92%,520px);border-radius:14px;padding:30px;color:v
 @media(max-width:590px){.hud{height:25px;top:4px}.hud i{display:none}#hand p{font-size:12px}.compare .barrow{flex-wrap:wrap}.compare .barrow b{font-size:12px}.compare .barrow span{min-width:66px}}
 @media(min-width:901px) and (max-height:610px){.wrap{max-width:none}}
 
+
+#setup{width:100%;grid-column:1/-1;font-weight:600;background:#f6f4ef}.panel{gap:10px}.panel label{height:35px}@media(max-width:900px){.segment{grid-column:1/-1}.config{grid-row:4/6}}

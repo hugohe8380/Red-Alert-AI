@@ -51,26 +51,46 @@ function tank(a,s){
         }
         box(-24,y+8,48,3,ink)
       }
-      box(-21,-13,42,27,dark);box(-21,-13,41,22,base)
-      box(-22,-14,43,3,hi);box(-22,9,43,3,hi)
-      for(let x=-19;x<-10;x+=3)box(x,-8,2,16,'#20272b')
-      box(16,-10,5,20,dark);box(18,-8,3,4,'#ffeda7');box(18,5,3,4,'#ffeda7')
+      function hull(points,paint){
+        c.fillStyle=paint;c.beginPath()
+        for(let [x,y] of points)c.lineTo(x,y)
+        c.closePath();c.fill()
+      }
+      hull([[-23,-13],[17,-13],[24,-6],[24,6],[17,13],[-23,13]],heavy?'#5d5646':'#696f72')
+      for(let y of [-16,10]){
+        box(-23,y,44,6,dark)
+        for(let x=-22;x<19;x+=9){box(x,y,8,4,base);box(x,y,8,1,hi)}
+      }
+      for(let x=-21;x<-10;x+=3)box(x,-8,2,16,'#24282a')
+      box(17,-9,4,18,'#999587')
+      for(let y of [-10,7])box(20,y,3,3,'#ffe29b')
+      if(heavy){box(-26,-11,5,22,ink);box(-25,-9,3,18,'#927855')}
     }else{
-      let recoil=s.n===a.fire?4:0
-      box(3,-4,37-recoil,8,ink);box(12,-3,26-recoil,4,'#797f80');box(14,-3,22-recoil,1.6,'#e4dec4')
-      box(34-recoil,-5,7,10,ink);box(34-recoil,-4,6,3,'#979b97')
-      box(-15,-9,30,20,ink);box(-12,-13,23,27,ink)
-      box(-13,-8,26,17,dark);box(-10,-11,20,22,dark)
-      box(-12,-8,24,14,base);box(-10,-10,19,18,base)
-      box(-10,-10,19,2,hi);box(-12,-8,2,12,hi)
-      oval(-3,-1,7,7,ink);oval(-3,-2,5.5,5.5,dark);oval(-3,-3,4,4,base)
-      box(-6,-6,5,2,hi);box(7,-6,3,11,hi);box(8,-4,3,8,'#454947')
+      const len=(heavy?46:39)-(s.n===a.fire?4:0)
+      box(5,-3,len-5,heavy?7:6,ink);box(10,-2,len-11,3,'#91948b');box(11,-2,len-14,1,'#f7eccd')
+      box(len-5,-4,6,8,ink);box(len-5,-3,5,3,'#9b9786')
+      if(heavy){
+        oval(-2,1,18,15,ink);oval(-2,-1,17,13,'#6f6752');oval(-2,-3,15,10,'#aaa28b')
+        for(let y of [-13,8]){box(-12,y,18,5,dark);box(-11,y,16,3,base)}
+        box(10,-6,9,11,'#4e493e');box(10,-6,9,3,'#c1b9a7')
+        box(-17,-8,5,16,base)
+      }else{
+        box(-16,-11,24,24,ink);box(-15,-10,22,19,'#646e72');box(-15,-10,21,4,'#bcc2bf')
+        box(-14,6,20,5,base);box(-12,-9,15,3,base)
+        box(6,-6,9,12,'#353b40');box(6,-5,8,5,'#b1b7b8')
+      }
+      oval(-4,-1,7,7,ink);oval(-4,-2,5.5,5.5,dark);oval(-4,-3,4,4,base)
+      box(-7,-6,5,2,hi)
       if(a.fire===s.n){oval(49,0,14,8,'#ff8726cb');oval(45,0,8,5,'#fff5ab')}
     }
     c.restore()
   }
-  plate(0,a.body,false);plate(-9,a.angle,true)
-  box(-21,-33,42,6,'#0c181c');box(-20,-32,a.hp*.4,4,a.hp>50?'#65e942':a.hp>25?'#ffcf35':'#ff4333')
+  const heavy=a.kind==='r'
+  c.save()
+  if(!heavy)c.scale(.87,.84)
+  plate(0,a.body,false);plate(heavy?-11:-8,a.angle,true)
+  c.restore()
+  box(-21,-33,42,6,'#0c181c');box(-20,-32,40*a.hp/tanks[a.kind].hp,4,a.hp>tanks[a.kind].hp/2?'#65e942':a.hp>tanks[a.kind].hp/4?'#ffcf35':'#ff4333')
   if(vision&&a.back){c.fillStyle='white';c.font='bold 13px sans-serif';c.fillText('撤退',-14,-37)}
   c.restore()
 }
@@ -98,8 +118,9 @@ function draw(){
   if(drag){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
-const unit=id=>(id<10?'蓝':'红')+String(id%10+1).padStart(2,'0')
+const unit=id=>(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
 function update(){
+  $('leftType').textContent=tanks[s.units[0].kind].name;$('rightType').textContent=tanks[s.units.at(-1).kind].name
   const [l,r]=tally(s),end=finished(s),max=hist.length-1
   $('bl').textContent=l;$('rd').textContent=r;$('clock').textContent=tm(s.n)
   $('outcome').hidden=!end;$('outcome').textContent=l===r?'战平':(l>r?'蓝方':'红方')+'获胜　'+l+' : '+r
@@ -107,19 +128,19 @@ function update(){
   $('seek').max=max||1;$('seek').value=s.n;$('seek').style.setProperty('--progress',s.n/(max||1)*100+'%')
   $('play').innerHTML='<i>'+icon(playing?'pause':'play')+'</i>'
   $('start').innerHTML=$('play').innerHTML+(playing?'暂停对战':end?'再战一局':s.n?'继续对战':'开始对战')
-  $('stats').innerHTML=[['蓝方击毁',10-r],['蓝方损失',10-l],['交换比',(10-r)+' : '+(10-l)],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
-  const retreat=s.units.slice(0,10).filter(u=>u.hp&&u.back)
+  $('stats').innerHTML=[['蓝方击毁',s.counts[1]-r],['蓝方损失',s.counts[0]-l],['净交换',(s.counts[1]-r)*tanks[s.units.at(-1).kind].cost-(s.counts[0]-l)*tanks[s.units[0].kind].cost],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+  const retreat=s.units.slice(0,s.counts[0]).filter(u=>u.hp&&u.back)
   $('reading').textContent=s.n?'蓝方累计选定或更换目标 '+s.commands[0]+' 次，红方 '+s.commands[1]+' 次。溢出伤害为超过目标剩余生命的伤害。':'尝试关闭火力分配，观察蓝方有多少伤害浪费在已经被摧毁的目标上。'
   let log=s.events.slice(0,3).map(([n,b,a])=>'<div><code>'+tm(n)+'.'+n%10+'</code>'+unit(a)+' 击毁了 '+unit(b)+'</div>').join('')
   const focusCount={}
-  for(let a of s.units.slice(0,10))if(a.hp&&a.target>=0)focusCount[a.target]=(focusCount[a.target]||0)+1
+  for(let a of s.units.slice(0,s.counts[0]))if(a.hp&&a.target>=0)focusCount[a.target]=(focusCount[a.target]||0)+1
   let target=Object.entries(focusCount).sort((a,b)=>b[1]-a[1])[0]
   $('logs').innerHTML='<div class="bluetext">'+(end?'本局结束，可拖动进度条复盘':retreat.length?retreat.map(a=>unit(a.id)).join('、')+' 尝试脱离射程':target?target[1]+' 辆蓝方坦克瞄准 '+unit(+target[0]):'双方已就位，等待指令')+'</div>'+log
-  $('selected').textContent='已选 '+selected.size+' 辆'
+  $('selected').textContent='已选 '+Array.from(selected).filter(id=>s.units[id]?.hp).length+' 辆'
   draw()
 }
 function reset(){
-  playing=false;s=formation();hist=[s];selected.clear();update()
+  playing=false;s=formation(33,$("setup").value);hist=[s];selected.clear();update()
 }
 function toggle(){
   if(finished(s))reset()
@@ -142,7 +163,7 @@ function boom(){
   o.connect(g).connect(ctx.destination);o.start();o.stop(t+.2)
 }
 $('seek').oninput=e=>{playing=false;s=hist[+e.target.value]||hist[0];update()}
-for(let id of ['focus','pull','split','enemy'])$(id).onchange=()=>{reset();$('bench').innerHTML=''}
+for(let id of ['focus','pull','split','enemy','setup'])$(id).onchange=()=>{reset();$('bench').innerHTML=''}
 function mode(hand){
   manual=hand
   $('hand').hidden=!hand;$('mode').textContent=hand?'玩家接管':'自定义'

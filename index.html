@@ -1,64 +1,141 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>红警 AI 实验室 · Hugo</title>
-<link rel="stylesheet" href="style.css">
-</head><body>
-<header><div class="wrap top">
-<a class="brand" href="#battle"><svg viewBox="0 0 54 40" width="49" fill="currentColor"><path d="M8 14h7l4-8h15l4 5h14v4H38l-1 4H5zM5 21h36l6 6-6 8H8L1 27z"/><path fill="white" d="M9 25h30l-2 5H11z"/><path d="M14 24h3v7h-3zm9 0h3v7h-3zm9 0h3v7h-3z"/></svg>红警 AI 实验室</a>
-<nav><a href="#battle">战场实验</a><a href="#cases">战术档案</a><a href="#eco">经济沙盘</a><a href="#learn">AI 训练</a></nav>
-<a class="author" href="https://github.com/hugohe8380/Red-Alert-AI" target="_blank" rel="noopener"><i data-i="git"></i> Hugo <i data-i="arrow"></i></a>
-</div></header>
-<main class="wrap">
-<section id="battle">
-<div class="heading"><div><div class="kicker">EXPERIMENT 01</div><h1>坦克微操对决</h1><p>同样是 10 辆坦克，AI 能靠微操打出多大的交换比？</p></div>
-<button class="outline" id="guide"><i data-i="book"></i> 操作指南</button></div>
-<div class="lab">
-<div class="screen" id="screen">
-<div class="field">
-<canvas id="arena" width="2000" height="1120" aria-label="松岭战场，蓝方在左，红方在右"></canvas>
-<div class="hud"><span class="blue"><i data-i="tank"></i>蓝方</span><b id="bl">10</b><time id="clock">00:00</time><b id="rd">10</b><span class="red">红方<i data-i="tank"></i></span></div>
-<div id="outcome" hidden></div>
-<div class="location"><i data-i="pin"></i>松岭交叉口</div>
-<button id="vision" title="切换 AI 目标连线"><i data-i="eye"></i>AI 视野</button>
+<title>微操能值多少钱？｜Hugo 的红警 2 策略研究</title>
+<meta name="description" content="从灰熊与犀牛的单位参数出发，用 480 场主实验和 150 场补充模拟，研究 AI 如何分配火力、评估战损和学习战略。">
+<link rel="stylesheet" href="paper.css">
+</head>
+<body>
+<header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
+<nav><a href="#data">单位数据</a><a href="#method">研究方法</a><a href="#findings">实验结果</a><a href="#strategy">战略学习</a></nav>
+<a class="app" href="lab.html">交互附录 ↗</a></div></header>
+<main id="top">
+<div class="width lead">
+<div class="intro">
+<div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏与策略学习</div>
+<h1>一场坦克战，<br>微操能值多少钱<span>？</span></h1>
+<p>同样花 6,300，盟军能造 9 辆灰熊，苏军能造 7 辆犀牛。如果让 AI 调度炮火、拉走残血车，数量优势能换成战场优势吗？</p>
+<a class="read" href="#start">阅读研究过程 <strong>↓</strong></a>
 </div>
-<div class="transport">
-<button id="play" title="播放或暂停"></button><button id="reset" title="重置战场"><i data-i="reset"></i></button>
-<input type="range" id="seek" aria-label="回看战斗" min="0" max="1" value="0">
-<select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select>
-<button id="sound" title="战斗音效"></button><button id="full" title="放大战场"><i data-i="full"></i></button>
-</div></div>
-<aside class="card panel">
-<h2><i data-i="sliders"></i>指挥面板<span class="stripe"></span></h2>
-<div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
-<div class="config">
-<h3><em></em>蓝方策略 <small id="mode">自定义</small></h3>
-<label><i data-i="target"></i>优先集火<input class="switch" id="focus" type="checkbox" checked></label>
-<label><i data-i="shield"></i>残血撤退<input class="switch" id="pull" type="checkbox" checked></label>
-<label><i data-i="branch"></i>火力分配<input class="switch" id="split" type="checkbox" checked></label>
-<div id="hand" hidden><button class="outline" id="all">全选蓝方</button> <small id="selected"></small><p>点选或框选蓝方，再点空地移动，点红方集火。未下令时自动迎敌。</p></div>
+<figure class="plate">
+<div class="fighead"><b>RA2　 /　 装甲对照图</b><span>FIG. 01</span></div>
+<svg viewBox="0 0 600 370" role="img" aria-label="以相同预算编组的灰熊和犀牛，图中以机械线稿示意两车，不代表原版模型">
+<defs>
+<pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#a7c3c5" stroke-opacity=".18"/></pattern>
+<pattern id="metal" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/></pattern>
+<g id="wheel" stroke="currentColor" fill="#142a32"><circle r="17"/><circle r="13"/><circle r="6"/><circle r="2" fill="currentColor"/><path d="M-13 0h7m12 0h7M0-13v7m0 12v7"/></g>
+<g id="tracks">
+<path d="M0 0H263Q285 0 271 18L248 38H32L-9 16Q-17 0 0 0Z" fill="url(#metal)" stroke-width="3"/>
+<path d="M0-4H263Q291-4 275 20L249 42H31L-13 18Q-23-4 0-4Z" stroke-dasharray="4 2" stroke-width="3"/>
+<use href="#wheel" transform="translate(3 11)scale(.74)"/><use href="#wheel" x="36" y="20"/><use href="#wheel" x="72" y="20"/><use href="#wheel" x="108" y="20"/><use href="#wheel" x="144" y="20"/><use href="#wheel" x="180" y="20"/><use href="#wheel" x="216" y="20"/><use href="#wheel" transform="translate(252 14)scale(.9)"/>
+<path d="M-14-8H258L284 5H-12ZM0-13H224L252-8H0Z" fill="#142a32"/>
+<path d="M-9 5H243L236 16H-3Z" fill="url(#metal)"/><path d="M32 5v11m41-11v11m41-11v11m41-11v11m41-11v11"/>
+</g></defs>
+<rect width="600" height="370" fill="url(#paper)"/>
+<g stroke="#9ab4b9" stroke-width=".8"><path d="M0 184H600" stroke-dasharray="4 5"/><path d="M0 14V0H14M586 0H600V14M0 356V370H14M586 370H600V356" fill="none"/></g>
+<g transform="translate(46 112)scale(.86)" stroke="#abe1ed" color="#abe1ed" fill="none" stroke-width="1.6" stroke-linejoin="round">
+<use href="#tracks"/>
+<path d="M-4-14L5-39H196L259-13ZM-4-14H259M44-39V-13M52-33H84V-19H52ZM12-33H38M12-28H38M12-23H38M12-18H38"/>
+<path d="M65-39L51-67L66-79H160L200-51L183-39Z" fill="url(#metal)"/>
+<path d="M51-67H136L160-79M136-67L154-39M74-79L68-125M104-79V-88H138V-79M110-88V-92H130V-88M165-75L194-69L201-57H193M189-67H345V-59H199M201-69H230V-57H201ZM326-69H350V-57H326Z"/>
+<path d="M0 55v14m0-7H274m0-7v14" opacity=".6"/>
+</g>
+<g transform="translate(388 291)scale(-.96 .96)" stroke="#ffac7d" color="#ffac7d" fill="none" stroke-width="1.6" stroke-linejoin="round">
+<use href="#tracks"/>
+<path d="M-11-14V-40H193L263-14ZM30-40V-13M39-40V-13M47-35H86V-19H47ZM179-40L207-14M5-45H52V-40H5Z"/>
+<path d="M49-40L37-61L87-80H150L204-61L198-40Z" fill="url(#metal)"/>
+<path d="M37-61H166L150-80M166-61L181-40M77-76L70-108M90-80V-89H131V-80M97-89V-94H119V-89M184-68H224V-52H193M224-65H360V-55H224ZM246-68H279V-52H246ZM348-68H380V-52H348ZM-12-36H24V-19H-12Z"/>
+<path d="M0 55v14m0-7H274m0-7v14" opacity=".6"/>
+</g>
+<g text-anchor="end"><text x="575" y="52" fill="#abe1ed">盟军　 /　 GRIZZLY</text><text class="model" x="575" y="96">灰熊 × 9</text><text x="575" y="133">700 × 9 = 6,300</text>
+<text x="575" y="235" fill="#ffac7d">苏军　 /　 RHINO</text><text class="model" x="575" y="279">犀牛 × 7</text><text x="575" y="316">900 × 7 = 6,300</text></g></svg>
+<figcaption>《红色警戒 2》原版　 /　 普通级　 /　 侧视结构示意</figcaption></figure>
 </div>
-<div class="enemy"><h3><em></em>红方策略</h3>
-<select id="enemy" aria-label="红方策略"><option value="basic">基础 AI · 就近攻击</option><option value="focus">集火 AI · 优先残血</option><option value="expert">进阶 AI · 综合微操</option></select></div>
-<button class="primary" id="start"></button>
-</aside></div>
-<div class="below">
-<article class="card"><h2><i data-i="chart"></i>实时战报<small id="status"></small></h2>
-<div id="stats"></div><p id="reading"></p></article>
-<article class="card"><h2><i data-i="pulse"></i>决策记录</h2><div id="logs"></div></article></div>
-<article class="card compare"><h2>战术拆解 <small>消融实验</small></h2>
-<p>让蓝方每次少用一项技巧，看哪一项最影响胜负。每组复用相同的 30 个初始阵型，对手沿用上方红方设置。</p>
-<button class="outline" id="run">运行 150 场对照实验 <i data-i="arrow"></i></button>
-<div id="bench"></div>
-<details><summary>模拟规则与局限</summary><p>每 0.1 秒更新。每辆车 100 点生命，单发 26 点，间隔 1.6 秒，射程 312。基础 AI 选最近目标，集火会给低血量目标加权，分配会避开已有足够炮弹飞向的目标。生命不超过 48、附近有敌军且还有健康队友时尝试撤退。炮弹锁定后必中，地形只作背景。全灭或满 60 秒结束，超时按存活数判胜。双方同时全灭算平局。交换比按击毁数与损失数并列展示。每次重置复用种子 33，批量实验取 33–62。这里的坦克靠规则决策，学习实验在「AI 训练」页。</p></details></article>
-</section>
-<section id="cases" hidden></section><section id="eco" hidden></section><section id="learn" hidden></section>
-</main>
-<footer class="wrap">Hugo　/　AI 游戏 · 策略学习研究 <span>以《红色警戒 2》为研究案例的原创简化模拟</span></footer>
-<dialog id="help"><button class="close" aria-label="关闭指南">×</button><h2>操作指南</h2>
-<p><b>01　观察 AI 对战</b><br>打开或关闭蓝方的三项微操，选择红方策略后开始。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
-<p><b>02　试着亲自指挥</b><br>手动模式接管蓝方。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
-<p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
-</dialog>
-<script src="engine.js"></script><script src="battle.js"></script><script src="study.js"></script>
-</body></html>
+<div class="width body">
+<aside><strong>研究目录</strong><a href="#start">00　问题从哪里来</a><a href="#data">01　核对单位数据</a><a href="#method">02　把微操写成规则</a><a href="#findings">03　用战损检验直觉</a><a href="#follow">03 B　复验撤退时机</a><a href="#strategy">04　研究高手的选择</a><a href="#learning">05　让策略自己学习</a><a href="#end">06　结论与局限</a><a href="#refs">资料与复现 ↘</a></aside>
+<article>
+<section id="start"><label>00　 /　 研究起点</label>
+<h2>我先做错了一次对照</h2>
+<p>看红警对战时，我最想弄懂的是，为什么两支看起来差不多的坦克队交火，打完一边还剩大半。高手在拉走一辆残血车时，保住的究竟是一笔造车费，还是下一轮齐射的机会？</p>
+<p>第一版里，我把所有车都设成 100 点生命、单发 26 点。这样能看出算法对同一种虚拟单位的作用，却抹掉了灰熊与犀牛的射程差。后来我把问题拆成两步。先让同车型打同车型，观察微操的效果。再固定预算换车，检验这套操作能不能迁移。</p>
+<blockquote>如果少浪费炮弹就能少亏钱，那么开启火力分配之后，蓝方的净交换价值应该上升。</blockquote>
+<p>这是我在下面检验的假设。结果里最值得看的，是它在哪些条件下失效。</p></section>
+<section id="data"><label>01　 /　 数据核对</label><h2>同样十辆车，苏军多花了 2,000</h2>
+<p>先查原版普通级的单位和主炮参数。两车都用重甲，以下按平地、满血、普通弹打重甲计算。把双方的造价放在同一张表里，才发现“数量相等”和“投入相等”不能混用。</p>
+<table><thead><tr><th>规则字段</th><th>盟军 · 灰熊</th><th>苏军 · 犀牛</th></tr></thead>
+<tbody><tr><td>单价 Cost</td><td>700</td><td>900</td></tr><tr><td>生命 Strength</td><td>300</td><td>400</td></tr><tr><td>主炮</td><td>105 mm</td><td>120 mm</td></tr><tr><td>单发 Damage</td><td>65</td><td>90</td></tr><tr><td>射程 Range</td><td>5 格</td><td>5.75 格</td></tr><tr><td>开火间隔 ROF</td><td>60</td><td>65</td></tr><tr><td>移速 Speed</td><td>7</td><td>6</td></tr></tbody></table>
+<small>表 1　游戏规则单位。ROF 越小，下一炮越快。<a href="#refs">数据来源 [1–3]</a></small>
+<h3>先用纸笔算一轮</h3>
+<p>灰熊打犀牛，六炮合计 390，还差 10 点。犀牛打灰熊，三炮合计 270，还差 30 点。双方都要为最后一点生命多交一炮。</p>
+<div class="shots"><div><b>灰熊 → 犀牛</b><strong>7 炮</strong></div><div class="rounds"><i></i><i></i><i></i><i></i><i></i><i></i><i style="--last:15.38%"></i></div><small>455 点总伤害　 /　 55 点溢出</small>
+<div><b>犀牛 → 灰熊</b><strong>4 炮</strong></div><div class="rounds warm"><i></i><i></i><i></i><i style="--last:33.33%"></i></div><small>360 点总伤害　 /　 60 点溢出</small></div>
+<p>每格代表一发命中，斜线是多打的部分。两车射程还差 0.75 格。两队相向而行时，犀牛可能先开火。只算总血量和总伤害，会漏掉这段只有一方能开炮的时间。</p></section>
+<section id="method"><label>02　 /　 方法</label><h2>把“拉一下、点一辆”写成可检验的规则</h2>
+<p>我把教材里的“观察—行动—反馈”拆到每一辆车上。每 0.1 秒读一次位置、生命、冷却和在途炮弹。AI 选择追谁、打谁、要不要后撤。下一步再观察命中的结果。</p>
+<ol><li><b>就近攻击。</b>以最近的敌车为目标，作为对照组。红方在整组实验里始终使用这一条。</li>
+<li><b>优先集火。</b>用“距离 + 160 × 剩余生命比例”估算目标代价。代价小的优先，所以一辆稍远的残血车也可能被选中。</li>
+<li><b>残血撤退。</b>生命降到 48% 或以下，敌车接近射程且还有健康队友时，向己方后场移动。这可能救下一辆车，也可能让前排少一门炮。</li>
+<li><b>火力分配。</b>如果在途炮弹的伤害已经够击毁目标，给该目标额外加 800 代价，鼓励下一辆车转火。射程外目标另加 400。</li></ol>
+<p>比如一辆犀牛只余 10 点生命，已有一发灰熊炮弹在路上。第一发会浪费 55 点，再追一炮就会多浪费整整 65 点。这是我把在途炮弹放进状态的原因。</p>
+<div class="formula">净交换价值 = 击毁敌车总价 − 损失己车总价</div>
+<p>这个指标从蓝方视角计算。它能比较不同造价的车辆，但不计残血、维修、经验与地图控制。所以我同时记录了胜场和溢出伤害。</p></section>
+<section id="findings"><label>03　 /　 结果</label><h2>省下的炮弹，没有救下灰熊</h2>
+<p>我用 4 种编组、4 组策略和 30 个开局共跑了 480 场。每组复用种子 33–62，只让开局位置小幅变化。下图比较蓝方从“就近攻击”换到“三项全开”后的场均净交换价值。</p>
+<figure class="results"><div class="legend">单位 / 游戏资金　 <b>● 就近攻击</b>　<strong>● 三项全开</strong></div>
+<div id="plot"></div><figcaption>虚线为零，越往右对蓝方越有利。金额四舍五入到个位。</figcaption></figure>
+<p>在 10 对 10 的犀牛镜像里，蓝方从 14 胜变成 24 胜。换成同预算的 9 辆灰熊对 7 辆犀牛，两种打法都没赢过。全开后场均溢出伤害从 294 降至 154，净交换价值却从 −2,760 降至 −3,780。</p>
+<h3>到底是哪一步拖了后腿？</h3>
+<table><thead><tr><th>灰熊 9 对犀牛 7</th><th>场均溢出</th><th>场均净交换</th></tr></thead><tbody>
+<tr><td>仅就近</td><td>294</td><td>−2,760</td></tr><tr><td>换成集火</td><td>354</td><td>−2,820</td></tr><tr><td>再加撤退</td><td>215</td><td>−3,810</td></tr><tr><td>再加火力分配</td><td>154</td><td>−3,780</td></tr></tbody></table>
+<p>拆开看，最后加入火力分配时反而挽回了 30。这个差额只相当于 30 场合计多击毁一辆犀牛。降幅最大的一步发生在加入撤退时，平均少了 990。一个可能的解释是，短射程灰熊撤出火力线后，反击机会比犀牛减少得更快。还要记录撤退期间少打了几炮，才能验证这个解释。</p>
+<details><summary>复盘同一个开局　 /　 种子 33</summary><p>双方都花 6,300。就近攻击时，灰熊全灭、犀牛剩 3 辆。蓝方击毁 4 辆，净交换为 4 × 900 − 6,300 = −2,700。技巧全开后犀牛剩 4 辆，净交换降到 −3,600。将附录里的三个开关一起关闭、再一起打开，可以重复这个对照。</p></details>
+<a class="ref" href="lab.html#battle">附录 A　重放这场交火 ↗</a>　<a class="ref" download href="results.csv">下载 480 场原始数据 ↓</a></section>
+<section id="follow"><label>03 B　 /　 追问与复验</label><h2>把撤退线从 20% 调到 35%，为什么毫无变化？</h2>
+<p>为检验上面的猜测，我保留集火和火力分配，固定同预算编组和 30 个开局，只调整灰熊的撤退线。另跑 150 场，记录全队发射数，以及每步移动后，射程内没有敌人的存活灰熊数。</p>
+<table><thead><tr><th>撤退线</th><th>发射数</th><th>射程外车秒</th><th>净交换</th></tr></thead><tbody>
+<tr><td>不撤退</td><td>36.1</td><td>24.0</td><td>−2,550</td></tr>
+<tr><td>20%</td><td>31.7</td><td>37.2</td><td>−2,880</td></tr>
+<tr><td>35%</td><td>31.7</td><td>37.2</td><td>−2,880</td></tr>
+<tr><td>48%</td><td>26.0</td><td>46.0</td><td>−3,780</td></tr>
+<tr><td>60%</td><td>26.0</td><td>46.0</td><td>−3,780</td></tr>
+</tbody></table><small>表 3　每场平均值。两辆车同时有一秒打不到敌人，合计为 2 车秒。含开局接敌时间，受存活时长影响。</small>
+<p>第一眼看上去像是参数没生效。回到灰熊的受击过程，300 点生命被每炮 90 点依次打到 210、120、30、0，对应 70%、40%、10%、0%。所以 20% 和 35% 都要等到第三炮才触发，48% 和 60% 都在第二炮后触发。</p>
+<p>从不撤退改到 48% 撤退线，平均每场少发约 10 炮，打不到敌人的累计时间几乎翻倍，净交换少了 1,230。这支持了“撤得太早会损失输出”的解释。总发射数还会受战斗时长影响，不能把少发的每一炮都归因于射程。</p>
+<a class="ref" download href="threshold.csv">下载撤退阈值复验数据 ↓</a></section>
+<section id="strategy"><label>04　 /　 从微操到战略</label><h2>红警 08 和月亮 3，看的可能是两本账</h2>
+<p>我把收集的战术笔记整理成两个待验证的假设。它们描述两种思考路径，不能据此给选手定型。现在还没有逐场标注的比赛录像。</p>
+<h3>红警 08　 /　 先看哪些钱能进来</h3><p>工程师花 500，首占中立油井拿到 1,000。按笔记里每 6.67 秒结算 20，守五分钟有 44 次结算。扣掉工程师和假设的 800 守点费，净收益是 580。若只守一分钟，同样的投入就亏 140。拉中和堵中要比较的，也包括自己能守住节点多久。</p>
+<h3>月亮 3　 /　 再看哪些钱进不来</h3><p>让蜘蛛绕后咬一辆装满宝石的苏军矿车，账面上有 1,400 的重建费和 2,000 的未交货物。若另有 30 秒无法采矿，按每秒净采 50 的假设，再少 1,500。被迫花 500 补防会减少可用现金，但防御设施仍在，不能把 5,400 全算成永久损失。</p>
+<p>分兵双线和工程师偷家也可以这样研究。即使偷家失败，仍要记下对手抽走几辆车、正面少了几轮输出。反过来，追击残兵前也要问，放弃中矿的代价有多大？</p>
+<details><summary>比赛录像来了，我会如何标注？</summary><p>按地图、阵营和比赛阶段分组。每次交火记录时间戳、可见兵力、第一炮、残血车退出与回场时间、交战前后矿车数。分别记录屏幕中能看到的动作、选手解说和我的推断。镜头切走就标未知。按整场比赛划分训练与测试，避免相邻帧泄漏。</p></details>
+<a class="ref" href="lab.html#cases">附录 B　八个战术选择 ↗</a>　<a class="ref" href="lab.html#eco">附录 C　重算经济账 ↗</a></section>
+<section id="learning"><label>05　 /　 强化学习</label><h2>卖掉基地的代价，要到几回合后才知道</h2>
+<p>前面的微操由我写规则。为了研究教材里的延迟奖励，我又做了一个独立的七回合沙盘。卖基地能立即多出 5 点兵力，代价是以后失去基地补给。如果现在打不穿防线，下一回合可能就会后悔。</p>
+<p>我让蓝方在抢中、袭矿、设防、卖基地强攻、推进和补给之间选择。它把比赛阶段、兵力优劣、基地状态、中路归属和中路收益作为查表索引。每走一步，按局势变化和终局胜负修正 Q 值。</p>
+<div class="formula">新估值 = 旧估值 + 0.15 ×（学习目标 − 旧估值）</div>
+<p>例如这步没有奖励，下个局面最高估值为 10，打九折后目标是 9。如果旧估值是 4，更新后就变成 4.75。终局没有下一步，只用本步奖励。这是表格 Q 学习，教材里的 DQN 则用神经网络估值。</p>
+<table><thead><tr><th>中路每回合补兵</th><th>控点规则胜场</th><th>学习后胜场</th></tr></thead><tbody>
+<tr><td>1</td><td>106</td><td>191</td></tr><tr><td>2</td><td>114</td><td>136</td></tr><tr><td>3</td><td>121</td><td>157</td></tr></tbody></table>
+<small>每种设置独立训练 5,000 局。测试各 200 局，控点型、袭矿型对手各半。训练种子 104，测试种子 80000–80199。</small>
+<p>只把补给从 1 改为 2，再训练相同局数，胜率就从 95.5% 降到了 68%。这提醒我，单报一个最好成绩会隐藏策略对环境的依赖。这里每档只跑了一次训练，暂时无法区分参数影响和训练波动。</p>
+<a class="ref" href="lab.html#learn">附录 D　训练一次并查看 Q 值 ↗</a></section>
+<section id="end"><label>06　 /　 结论</label><h2>我会保留火力分配，重新设计撤退</h2>
+<p>同车型时，火力分配减少了重复射击。换成不同射程的对手，固定的 48% 撤退线就值得怀疑。补充实验里，灰熊不撤退反而少亏了 1,230。下一步我会把冷却时间也放进决策里，比较“挨打就退”和“打完这一炮再退”。两者都要在其他地图和对手上复测。</p>
+<p>实验读取完整单位状态，炮弹锁定必中，地形只作背景。每格按 54 像素折算，模拟每步推进 4 个计时单位，移动距离按速度乘 0.76。碰撞、转向、视野、升星和原作引擎均未完整模拟。这里的结果只适用于这组规则，不能据此预测真实选手胜负。</p></section>
+<section id="refs"><label>资料与复现</label>
+<p>课程资料　第 33 章「AI 游戏」，第 153–156 页。战术案例使用本次收集的文字笔记，经济数字作为算例输入。</p>
+<a href="https://gamefaqs.gamespot.com/pc/914165-command-and-conquer-red-alert-2/faqs/9899">[1] SRN · Red Alert 2 Strategy Guide，§3.2、§4.2 ↗</a>
+<a href="https://baike.baidu.com/item/灰熊坦克/19385399">[2] 灰熊坦克 · 基础参数 ↗</a>
+<a href="https://baike.baidu.com/item/犀牛坦克/9605851">[3] 犀牛坦克 · 基础参数 ↗</a>
+<a href="https://doi.org/10.1007/BF00992698">[4] Watkins & Dayan · Q-learning，1992 ↗</a>
+<a href="https://github.com/hugohe8380/Red-Alert-AI">实验代码、字段解释和复现步骤 ↗</a></section>
+</article></div></main>
+<footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>
+<script>
+const series=[['同预算 · 灰熊 9 对犀牛 7',-2760,-3780],['同数量 · 灰熊 10 对犀牛 10',-5260,-4810],['犀牛镜像 · 10 对 10',-330,2940],['灰熊镜像 · 10 对 10',-23,2380]]
+document.getElementById('plot').innerHTML=series.map(([name,a,b])=>'<h4>'+name+'</h4>'+[a,b].map(n=>'<div class="metric"><div><i style="left:'+(60+Math.min(n,0)/100)+'%;width:'+Math.abs(n)/100+'%"></i></div><b>'+(n>0?'+':'')+n.toLocaleString('en-US')+'</b></div>').join('')).join('')
+const links=document.querySelectorAll('aside a')
+function track(){let active=0;links.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<160)active=i});links.forEach((a,i)=>a.classList.toggle('active',i===active))}
+track();addEventListener('scroll',track,{passive:true})
+</script></body></html>
