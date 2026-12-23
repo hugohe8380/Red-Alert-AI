@@ -57,6 +57,7 @@ function render(s,history,markers){
     c.restore()
   }
   if(s.mine&&markers)fieldLabels(s)
+  drawLossEdge(c,losses(s).net)
   if(drag&&!s.mine){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
@@ -95,7 +96,6 @@ function update(){
       const raid=s.mine
       text+='<b>'+(k?'试派 '+k+' 辆 · AI 建议集中':'AI 自选 · 全队集中')+'</b>'
       text+='<p>开局正面 '+(7-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，避险 '+timeLabel(bill.fleeTicks)+'。</p>'
-      if(end)text+='<b>'+edge(bill.net)+'</b>'
       $('reading').textContent=end?'坦克净交换 '+trade(s)+'，矿区损失 '+credits(bill.red-bill.redTank)+'。蓝方损失已含袭矿车 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':k?'观察上方矿道。矿车中弹会尝试返回精炼厂。':'本档训练中，全队集中平均净值最高。切换到试派，观察正面损失能否被袭矿收入抵消。'
     }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆犀牛减 900。'
     $('command').innerHTML=text

@@ -7,7 +7,7 @@ function edge(net){
 function ledgerSummary(l){
   return '<span class="bluetext">蓝损 <b>'+credits(l.blue)+'</b></span>'+
     '<span class="redtext">红损 <b>'+credits(l.red)+'</b></span>'+
-    '<strong>'+edge(l.net)+'</strong>'
+    '<strong>损失明细</strong>'
 }
 function ledgerBody(s,l,terms=economy){
   const b=tanks[s.units[0].kind],r=tanks[s.units.at(-1).kind]
@@ -39,4 +39,28 @@ function fillLedger(el,s){
     el.querySelector('.costgrid').innerHTML=ledgerBody(s,l)
   }
   return l
+}
+
+// Draw into each replay's own frame so seeking or pausing keeps the same figure.
+function drawLossEdge(ctx,net){
+  const label=edge(net)
+  const accent=net>0?'#8fc9ff':net<0?'#ff9e90':'#d9e1e9'
+  const size=window.innerWidth<600?32:ctx.canvas.width===1400?25:20
+  ctx.save()
+  ctx.font='bold '+size+'px "Microsoft YaHei",sans-serif'
+  ctx.textAlign='left'
+  ctx.textBaseline='middle'
+  const width=Math.ceil(ctx.measureText(label).width)+32
+  const height=size+14
+  ctx.beginPath()
+  ctx.roundRect(12,7,width,height,7)
+  ctx.fillStyle='#101923ed'
+  ctx.fill()
+  ctx.fillStyle=accent
+  ctx.fillRect(21,15,4,height-16)
+  ctx.fillStyle='#fff'
+  ctx.fillText(label,32,8+height/2)
+  ctx.restore()
+  const canvas=ctx.canvas
+  if(canvas.getAttribute('aria-description')!==label)canvas.setAttribute('aria-description',label)
 }

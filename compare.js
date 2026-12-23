@@ -85,7 +85,7 @@ function compareInit(){
   $('closeBooks').onclick=()=>{
     runBoth=false;tick=limit;paintPair()
     for(const id of panelIds)$(id+'Loss').open=true
-    $('leftLoss').scrollIntoView({block:'center'})
+    $('leftField').scrollIntoView({block:'start'})
   }
   $('duoPlay').onclick=togglePair
   $('duoReset').onclick=()=>{runBoth=false;tick=0;paintPair()}
