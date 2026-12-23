@@ -76,7 +76,7 @@ function update(){
   $('stats').innerHTML=[['蓝方击毁',s.counts[1]-r],['蓝方损失',s.counts[0]-l],['坦克净交换',(s.counts[1]-r)*tanks[s.units.at(-1).kind].cost-(s.counts[0]-l)*tanks[s.units[0].kind].cost],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
   const bill=fillLedger($('singleLoss'),s)
   const retreat=s.units.slice(0,s.counts[0]).filter(u=>u.hp&&u.back)
-  $('reading').textContent=s.n?'蓝方累计选定或更换目标 '+s.commands[0]+' 次，红方 '+s.commands[1]+' 次。溢出伤害为超过目标剩余生命的伤害。':'尝试关闭火力分配，观察蓝方有多少伤害浪费在已经被摧毁的目标上。'
+  $('reading').textContent=s.n?'蓝方累计选定或更换目标 '+s.commands[0]+' 次，红方 '+s.commands[1]+' 次。溢出伤害为超过目标剩余生命的伤害。':manual?'先选中蓝方坦克，试试让它们集火同一辆红方坦克。':'尝试关闭火力分配，观察蓝方有多少伤害浪费在已经被摧毁的目标上。'
   let log=s.events.slice(0,3).map(([n,b,a])=>'<div><code>'+tm(n)+'.'+n%10+'</code>'+unit(a)+' 击毁了 '+unit(b)+'</div>').join('')
   const focusCount={}
   for(let a of s.units.slice(0,s.counts[0]))if(a.hp&&a.target>=0)focusCount[a.target]=(focusCount[a.target]||0)+1
@@ -133,7 +133,12 @@ function boom(){
 }
 $('seek').oninput=e=>{playing=false;s=hist[+e.target.value]||hist[0];update()}
 for(let id of ['focus','pull','split','enemy','setup'])$(id).onchange=()=>{reset();$('bench').innerHTML=''}
+const battleTitle=document.querySelector('#battle .heading h1')
+const battleHint=document.querySelector('#battle .heading p')
+const defaultTitle=battleTitle.textContent,defaultHint=battleHint.textContent
 function mode(hand){
+  battleTitle.textContent=hand?'这次，你指挥蓝方':defaultTitle
+  battleHint.textContent=hand?'点选或框选蓝方坦克，点空地移动，点红方集火。可以先下令，再按 ▶ 开战。':defaultHint
   manual=hand
   $('hand').hidden=!hand;$('mode').textContent=hand?'玩家接管':'自定义'
   $('auto').classList.toggle('on',!hand);$('manual').classList.toggle('on',hand)
@@ -189,12 +194,15 @@ function animate(t){
   }else acc=0
   last=t;requestAnimationFrame(animate)
 }
-function syncGeneration(){
+function syncGeneration(manualStart=false){
   const custom=gen()<0
   $('custom').hidden=!custom;$('researchControls').hidden=custom
   $('trialLine').hidden=$('zoneLine').hidden=gen()!==3
   document.querySelector('.compare').hidden=!custom
-  mode(false)
+  mode(custom && manualStart===true)
 }
 for(const id of ['generation','seed','zone','dispatch'])$(id).onchange=syncGeneration
-syncGeneration();requestAnimationFrame(animate)
+const manualEntry=location.hash==='#battle' && new URLSearchParams(location.search).get('mode')==='manual'
+if(manualEntry)$('generation').value='-1'
+syncGeneration(manualEntry)
+requestAnimationFrame(animate)

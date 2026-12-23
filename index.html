@@ -5,11 +5,11 @@
 <title>红警 2｜同样的坦克，高手和菜鸟的战损比为什么差这么多？｜Hugo 的研究笔记</title>
 <meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
 <link rel="stylesheet" href="paper.css?v=18">
-<link rel="icon" href="crest.svg" type="image/svg+xml">
-<link rel="stylesheet" href="command.css?v=18">
+<link rel="icon" href="crest.svg?v=20" type="image/svg+xml">
+<link rel="stylesheet" href="command.css?v=20">
 </head>
 <body class="research">
-<header><div class="width"><a class="brand" href="#top"><img src="crest.svg" width="70" height="45" alt="">AI 游戏·AI 玩红警 2</a>
+<header><div class="width"><a class="brand" href="#top"><img src="crest.svg?v=20" width="50" height="50" alt="">AI 游戏·AI 玩红警 2</a>
 <nav><a href="#start">情境引入</a><a href="#question">研究问题</a><a href="#method">学习原理</a><a href="#strategy">训练记录</a><a href="#end">测试结果</a></nav>
 </div></header>
 <main id="top">
@@ -18,7 +18,12 @@
 <div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏　 ·　 策略学习</div>
 <h1><span class="game-title">红警 <b>2</b> 坦克战</span>同样的坦克，高手和菜鸟的<br><mark>战损比</mark>为什么差这么多？</h1>
 <p>《红色警戒 2》里，双方各有 7 辆犀牛坦克。双方都打最近的目标，最后两辆坦克同时被击毁。同样的开局，只换蓝方的指挥方式，为什么就能全歼对手，自己还剩 4 辆？</p>
-<a class="read" href="#start">从交火的第 3 秒看起 <strong>↓</strong></a>
+<div class="actions">
+<a class="deploy" href="lab.html?mode=manual#battle">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/><circle cx="12" cy="12" r="1"/></svg>
+实际体验 · 亲自指挥</a>
+<a class="read" href="#start">从第 3 秒看起 <strong aria-hidden="true">↓</strong></a>
+</div>
 </div>
 <figure class="opening">
 <div class="fighead"><b>对局回放　 /　 开局 8011</b><span id="chapter">01 / 02　就近攻击</span></div>
@@ -36,7 +41,7 @@
 </div>
 </div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">引子　战损比为何悬殊</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验</a></aside>
+<aside><strong>研究目录</strong><a href="#start">引子　战损比为何悬殊</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a></aside>
 <article>
 <section id="start"><label>引子　 /　 从战损比看指挥</label>
 <h2>差距是从哪一秒开始的？</h2>
