@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>红警 AI 实验室 · Hugo</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap top">
+<a class="brand" href="#battle"><svg viewBox="0 0 54 40" width="49" fill="currentColor"><path d="M8 14h7l4-8h15l4 5h14v4H38l-1 4H5zM5 21h36l6 6-6 8H8L1 27z"/><path fill="white" d="M9 25h30l-2 5H11z"/><path d="M14 24h3v7h-3zm9 0h3v7h-3zm9 0h3v7h-3z"/></svg>红警 AI 实验室</a>
+<nav><a href="#battle">战场实验</a><a href="#cases">战术档案</a><a href="#eco">经济沙盘</a><a href="#learn">AI 训练</a></nav>
+<a class="author" href="https://github.com/hugohe8380/Red-Alert-AI" target="_blank" rel="noopener"><i data-i="git"></i> Hugo <i data-i="arrow"></i></a>
+</div></header>
+<main class="wrap">
+<section id="battle">
+<div class="heading"><div><div class="kicker">EXPERIMENT 01</div><h1>坦克微操对决</h1><p>同样是 10 辆坦克，AI 能靠微操打出多大的交换比？</p></div>
+<button class="outline" id="guide"><i data-i="book"></i> 操作指南</button></div>
+<div class="lab">
+<div class="screen" id="screen">
+<div class="field">
+<canvas id="arena" width="2000" height="1120" aria-label="松岭战场，蓝方在左，红方在右"></canvas>
+<div class="hud"><span class="blue"><i data-i="tank"></i>蓝方</span><b id="bl">10</b><time id="clock">00:00</time><b id="rd">10</b><span class="red">红方<i data-i="tank"></i></span></div>
+<div id="outcome" hidden></div>
+<div class="location"><i data-i="pin"></i>松岭交叉口</div>
+<button id="vision" title="切换 AI 目标连线"><i data-i="eye"></i>AI 视野</button>
+</div>
+<div class="transport">
+<button id="play" title="播放或暂停"></button><button id="reset" title="重置战场"><i data-i="reset"></i></button>
+<input type="range" id="seek" aria-label="回看战斗" min="0" max="1" value="0">
+<select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select>
+<button id="sound" title="战斗音效"></button><button id="full" title="放大战场"><i data-i="full"></i></button>
+</div></div>
+<aside class="card panel">
+<h2><i data-i="sliders"></i>指挥面板<span class="stripe"></span></h2>
+<div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
+<div class="config">
+<h3><em></em>蓝方策略 <small id="mode">自定义</small></h3>
+<label><i data-i="target"></i>优先集火<input class="switch" id="focus" type="checkbox" checked></label>
+<label><i data-i="shield"></i>残血撤退<input class="switch" id="pull" type="checkbox" checked></label>
+<label><i data-i="branch"></i>火力分配<input class="switch" id="split" type="checkbox" checked></label>
+<div id="hand" hidden><button class="outline" id="all">全选蓝方</button> <small id="selected"></small><p>点选或框选蓝方，再点空地移动，点红方集火。未下令时自动迎敌。</p></div>
+</div>
+<div class="enemy"><h3><em></em>红方策略</h3>
+<select id="enemy" aria-label="红方策略"><option value="basic">基础 AI · 就近攻击</option><option value="focus">集火 AI · 优先残血</option><option value="expert">进阶 AI · 综合微操</option></select></div>
+<button class="primary" id="start"></button>
+</aside></div>
+<div class="below">
+<article class="card"><h2><i data-i="chart"></i>实时战报<small id="status"></small></h2>
+<div id="stats"></div><p id="reading"></p></article>
+<article class="card"><h2><i data-i="pulse"></i>决策记录</h2><div id="logs"></div></article></div>
+<article class="card compare"><h2>战术拆解 <small>消融实验</small></h2>
+<p>让蓝方每次少用一项技巧，看哪一项最影响胜负。每组复用相同的 30 个初始阵型，对手沿用上方红方设置。</p>
+<button class="outline" id="run">运行 150 场对照实验 <i data-i="arrow"></i></button>
+<div id="bench"></div>
+<details><summary>模拟规则与局限</summary><p>每 0.1 秒更新。每辆车 100 点生命，单发 26 点，间隔 1.6 秒，射程 312。基础 AI 选最近目标，集火会给低血量目标加权，分配会避开已有足够炮弹飞向的目标。生命不超过 48、附近有敌军且还有健康队友时尝试撤退。炮弹锁定后必中，地形只作背景。全灭或满 60 秒结束，超时按存活数判胜。双方同时全灭算平局。交换比按击毁数与损失数并列展示。每次重置复用种子 33，批量实验取 33–62。这里的坦克靠规则决策，学习实验在「AI 训练」页。</p></details></article>
+</section>
+<section id="cases" hidden></section><section id="eco" hidden></section><section id="learn" hidden></section>
+</main>
+<footer class="wrap">Hugo　/　AI 游戏 · 策略学习研究 <span>以《红色警戒 2》为研究案例的原创简化模拟</span></footer>
+<dialog id="help"><button class="close" aria-label="关闭指南">×</button><h2>操作指南</h2>
+<p><b>01　观察 AI 对战</b><br>打开或关闭蓝方的三项微操，选择红方策略后开始。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
+<p><b>02　试着亲自指挥</b><br>手动模式接管蓝方。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
+<p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
+</dialog>
+<script src="engine.js"></script><script src="battle.js"></script><script src="study.js"></script>
+</body></html>
