@@ -1,9 +1,15 @@
 (()=>{
 const links=document.querySelectorAll('aside a[href^="#"]')
+const topLinks=document.querySelectorAll('header nav a')
 function track(){
   let active=0
   links.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<160)active=i})
   links.forEach((a,i)=>a.classList.toggle('active',i===active))
+  const current=[...topLinks].filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<160).at(-1)
+  for(const a of topLinks){
+    if(a===current)a.setAttribute('aria-current','location')
+    else a.removeAttribute('aria-current')
+  }
 }
 track()
 addEventListener('scroll',track,{passive:true})
@@ -17,17 +23,17 @@ function chart(){
   const text=(left,top,txt,anchor='middle',color='#bed2d1')=>
     '<text x="'+left+'" y="'+top+'" fill="'+color+'" text-anchor="'+anchor+'">'+txt+'</text>'
   const grid=[2000,2500,3000,3500,4000].map(v=>
-    '<path d="M76 '+y(v)+'H556" stroke="#375059"/>'+text(62,y(v)+6,num(v),'end')).join('')
+    '<path d="M76 '+y(v)+'H556" stroke="#36483e"/>'+text(62,y(v)+6,num(v),'end')).join('')
   const labels=points.map(({n,mean},i)=>{
     const peak=mean===Math.max(...points.map(p=>p.mean)),last=i===points.length-1
-    const color=last||peak?'#ffae7b':'#8ce1d2'
+    const color=last||peak?'#ffca71':'#a5dcac'
     return '<circle cx="'+x(i)+'" cy="'+y(mean)+'" r="'+(last||peak?7:5)+'" stroke="#142a32" stroke-width="2" fill="'+color+'"><title>'+n+' 场 · '+num(mean)+'</title></circle>'+
       (i%3===0?text(x(i),294,n+(last?' 场':'')):'')+
       (peak||last||!i?text(x(i),y(mean)-(last?22:19),num(mean),!i?'start':'middle',color):'')
   }).join('')
   byId('curve').innerHTML=grid+'<polygon points="76,258 '+line+' 556,258" fill="#7be1ce" opacity=".08"/>'+
     '<path d="M76 '+y(points[0].mean)+'H556" stroke="#d0d4be" stroke-width="1.5" stroke-dasharray="5 6"/>'+
-    '<polyline points="'+line+'" stroke="#8ce1d2" stroke-width="3.5" stroke-linejoin="round" fill="none"/>'+labels
+    '<polyline points="'+line+'" stroke="#a5dcac" stroke-width="3.5" stroke-linejoin="round" fill="none"/>'+labels
 }
 chart()
 const point=byId('point'),state=byId('state')

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 72">
+<defs>
+<linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff6c3"/><stop offset=".48" stop-color="#e6b560"/><stop offset=".54" stop-color="#ad712a"/><stop offset="1" stop-color="#f6cd7b"/></linearGradient>
+<g id="wing" fill="url(#brass)" stroke="#1b130b" stroke-width="1.3">
+<path d="M1 12h35l7 11H10Z"/><path d="M9 26h34l5 10H17Z"/><path d="M17 39h28l4 9H26Z"/><path d="M29 51h19l8 13Z"/>
+</g></defs>
+<use href="#wing"/><use href="#wing" transform="translate(112 0) scale(-1 1)"/>
+<path d="M56 2 87 14 84 45 56 69 28 45 25 14Z" fill="#211c16" stroke="#120e0a" stroke-width="4"/>
+<path d="M56 2 87 14 84 45 56 69 28 45 25 14Z" fill="#211c16" stroke="url(#brass)" stroke-width="3"/>
+<path d="M56 7 80 17 78 42 56 61 34 42 32 17Z" fill="#751610"/>
+<path d="M56 6 63.7 23.8 83.4 25.5 68.5 38.3 73 57 56 47 39 57 43.5 38.3 28.6 25.5 48.3 23.8Z" fill="#ae1915" stroke="#ffdf8e" stroke-width="2.4"/>
+<path d="M56 8 56 34 49 25ZM31 26.5 56 34 44 38ZM41 54.5 56 34V46ZM56 34 67.4 38 71.4 54.3ZM56 34 63 25 80.4 26Z" fill="#ff5442"/>
+</svg>

@@ -4,17 +4,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>红警 2｜同样的坦克，高手和菜鸟的战损比为什么差这么多？｜Hugo 的研究笔记</title>
 <meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
-<link rel="stylesheet" href="paper.css?v=17">
+<link rel="stylesheet" href="paper.css?v=18">
+<link rel="icon" href="crest.svg" type="image/svg+xml">
+<link rel="stylesheet" href="command.css?v=18">
 </head>
-<body>
-<header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
+<body class="research">
+<header><div class="width"><a class="brand" href="#top"><img src="crest.svg" width="70" height="45" alt="">Hugo 的研究笔记</a>
 <nav><a href="#start">情境引入</a><a href="#question">研究问题</a><a href="#method">学习原理</a><a href="#strategy">训练记录</a><a href="#end">测试结果</a></nav>
 </div></header>
 <main id="top">
-<div class="width lead">
+<div class="front"><div class="width lead">
 <div class="intro">
 <div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏　 ·　 策略学习</div>
-<h1><span class="game-title">红警 2 坦克战</span>同样的坦克，<br>高手和菜鸟的战损比<br>为什么差这么多<span>？</span></h1>
+<h1><span class="game-title">红警 <b>2</b> 坦克战</span>同样的坦克，高手和菜鸟的<br><mark>战损比</mark>为什么差这么多？</h1>
 <p>《红色警戒 2》里，双方各有 7 辆犀牛坦克。双方都打最近的目标，最后两辆坦克同时被击毁。同样的开局，只换蓝方的指挥方式，为什么就能全歼对手，自己还剩 4 辆？</p>
 <a class="read" href="#start">从交火的第 3 秒看起 <strong>↓</strong></a>
 </div>
@@ -32,8 +34,9 @@
 </figcaption>
 </figure>
 </div>
+</div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">引子　战损比为何悬殊</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
+<aside><strong>研究目录</strong><a href="#start">引子　战损比为何悬殊</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验</a></aside>
 <article>
 <section id="start"><label>引子　 /　 从战损比看指挥</label>
 <h2>差距是从哪一秒开始的？</h2>
@@ -180,5 +183,5 @@
 <footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>
 <script src="moment.js?v=16"></script>
 <script src="learning.js?v=12"></script>
-<script src="paper.js?v=13"></script>
+<script src="paper.js?v=18"></script>
 </body></html>
