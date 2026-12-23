@@ -1,24 +1,27 @@
 const orders=['推进集火','残血换位','装填拉扯']
 const options=[{...expert,pull:false},expert,{...expert,kite:true,pull:false}]
 const zones=['严防','普通','空虚']
-const stages=['就近攻击','残血换位','学习拉扯','分兵袭矿']
+const stages=['就近攻击','残血换位','学习拉扯','分兵决策']
 const bestIndex=row=>row.indexOf(Math.max(...row))
 const lookup=(q,key)=>q[key]||[0,0,0]
 const income=s=>s.mine.stopped*5+(!s.mine.hp?1400:0)
-function detachment(seed,k,z=1){
-  const s=formation(seed,'budget')
+setups.mirror=['r','r',7,7]
+function detachment(seed,k,z=1,setup='mirror'){
+  const s=formation(seed,setup)
+  const rear=Math.ceil(s.counts[0]/2)
   for(const u of s.units){
     u.y=348+(u.y-280)*.89
     u.x+=u.team?54:-54
-    u.raid=k>0&&u.id===5||k>1&&u.id===6
+    u.raid=k>0&&u.id===rear||k>1&&u.id===rear+1
+    if(u.raid)u.lane=u.id===rear?72:128
   }
   s.zone=z
-  s.mine={id:16,team:1,kind:'ore',x:747,y:94,hp:400,stopped:0,panic:0}
+  s.mine={id:s.units.length,team:1,kind:'ore',x:747,y:94,hp:400,stopped:0,panic:0}
   return s
 }
 function trade(s){
   const [a,b]=tally(s)
-  return (7-b)*900-(9-a)*700
+  return (a-b)*900
 }
 // A ridge separates the northern ore road from the main clearing.
 function lineOfFire(a,b){
@@ -56,7 +59,7 @@ function maneuver(s,a,b,p,alive,goal,speed){
   a.kiting=false;a.cover=false
   if(a.raid&&b===s.mine){
     a.back=false
-    const lane=a.id===5?72:128
+    const lane=a.lane
     if(a.y>lane+6&&a.x<235)return {goal:{x:174,y:lane},speed:max}
     return {goal:{x:b.x,y:lane},speed:a.x<b.x-190?max:0}
   }
@@ -80,7 +83,7 @@ function maneuver(s,a,b,p,alive,goal,speed){
     a.kiting=true
     return {goal:{x:a.x-80,y:a.y+(a.id%2?12:-12)},speed:max}
   }
-  if(p.pull&&a.hp>144&&alive.some(e=>!e.team&&!e.raid&&e.hp<=120&&Math.abs(e.y-a.y)<85&&e.x>a.x-35)){
+  if(p.pull&&a.hp>192&&alive.some(e=>!e.team&&!e.raid&&e.hp<=192&&Math.abs(e.y-a.y)<85&&e.x>a.x-35)){
     a.cover=true
     speed=dist(a,b)>reach-47?max:0
   }
@@ -89,7 +92,7 @@ function maneuver(s,a,b,p,alive,goal,speed){
 function observe(s){
   const front=s.units.filter(u=>!u.team&&!u.raid&&u.hp)
   return [front.length>=s.units.filter(u=>u.team&&!u.guard&&u.hp).length?1:0,
-    Math.min(2,front.filter(u=>u.hp<=120).length),front.some(u=>u.cd>16)?1:0].join('')
+    Math.min(2,front.filter(u=>u.hp<=192).length),front.some(u=>u.cd>16)?1:0].join('')
 }
 function describe(key){
   return (key[0]==='1'?'正面数量不落后':'正面数量落后')+' · '+['无残血','1 辆残血','多辆残血'][key[1]]+' · '+(key[2]==='1'?'仍在装填':'接近就绪')

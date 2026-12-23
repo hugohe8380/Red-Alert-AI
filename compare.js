@@ -16,7 +16,7 @@ function pathsOnField(f,frames){
     if(a.raid&&a.x<470&&f.mine.hp){
       c.setLineDash([10,9]);c.strokeStyle='#532b17ce';c.lineWidth=5
       c.beginPath();c.moveTo(a.x,a.y)
-      const lane=a.id===5?72:128
+      const lane=a.lane
       if(a.x<174)c.lineTo(174,lane)
       c.lineTo(545,lane);c.stroke()
       c.strokeStyle=color;c.lineWidth=2.5;c.stroke();c.setLineDash([])
@@ -62,7 +62,8 @@ function compareInit(){
   $('compare').innerHTML=`
   <div class="heading"><div><div class="kicker">TACTICAL REPLAY</div><h1>四代 AI，同步对照</h1></div>
   <div class="filters"><label>开局 <select id="pairSeed">${$('seed').innerHTML}</select></label>
-  <label>矿区 <select id="pairZone">${$('zone').innerHTML}</select></label></div></div>
+  <label>矿区 <select id="pairZone">${$('zone').innerHTML}</select></label>
+  <label>第四代 <select id="pairDispatch">${$('dispatch').innerHTML}</select></label></div></div>
   <div class="pair">${panelIds.map((id,i)=>`<article class="duel">
   <div class="strip"><select id="${id}Gen" aria-label="${i?'右':'左'}侧指挥官">${stages.map((label,j)=>'<option value="'+j+'" '+(j===i*3?'selected':'')+'>第 '+(j+1)+' 代 · '+label+'</option>').join('')}</select>
   <b id="${id}Score"></b></div>
@@ -76,14 +77,17 @@ function compareInit(){
   <label><input id="autoSlow" type="checkbox" checked>关键慢放</label></div>
   <div id="moments" class="tabs"></div>
   <div class="key"><span>橙色 · 残血后撤</span><span>绿色 · 前压接替</span><span>青色 · 装填拉扯</span><span>黄色 · 袭矿</span><span>粉色 · 回防</span></div>
-  <p>点击关键时刻，自动切换到对应两代并同步慢放。拖动进度条可以逐帧核对。两边共享开局，先结束的一侧停在最后一帧。<a class="redtext" href="#battle">单屏指挥与手动操作 ↗</a></p>
-  <details><summary>如何读战场和结算？</summary><p>蓝方 9 辆灰熊对红方 7 辆犀牛，存活数包含袭矿和回防车辆。矿区在上方，横向岩脊阻断炮火。蓝方灰熊命中矿车后，矿车停止采矿并驶向精炼厂。红方按防守等级从现有车辆中调兵。净值计入坦克交换、实际停采时间与被毁矿车价值。坦克按游戏截图重绘，地形、矿车与时间为教学模拟。</p></details>`
+  <p>双方各 7 辆犀牛。第四代自选集中兵力，与第三代走法相同。点击「试派两辆袭矿」对照分兵的得失。拖动进度条可以逐帧核对。先结束的一侧停在最后一帧。<a class="redtext" href="#battle">单屏指挥与手动操作 ↗</a></p>
+  <details><summary>如何读战场和结算？</summary><p>蓝红双方各 7 辆犀牛，存活数包含袭矿和回防车辆。矿区在上方，横向岩脊阻断炮火。蓝方犀牛命中矿车后，矿车停止采矿并驶向精炼厂。红方按防守等级从现有车辆中调兵。净值计入坦克交换、实际停采时间与被毁矿车价值。坦克用参考截图作贴图，模型的其他视角由程序推算，地形、矿车与时间为教学模拟。</p></details>`
   for(const id of panelIds)$(id+'Field').getContext('2d').scale(1.4,1.4)
   $('pairZone').value='1'
   $('duoPlay').onclick=togglePair
   $('duoReset').onclick=()=>{runBoth=false;tick=0;paintPair()}
   $('duoSeek').oninput=e=>{tick=+e.target.value;runBoth=false;paintPair()}
   $('leftGen').onchange=$('rightGen').onchange=()=>{runBoth=false;paintPair()}
+  $('pairDispatch').onchange=()=>{
+    $('leftGen').value=2;$('rightGen').value=3;buildReels()
+  }
   $('pairSeed').onchange=$('pairZone').onchange=buildReels
   document.addEventListener('keydown',e=>{
     if(!$('compare').hidden&&e.code==='Space'&&!e.target.matches('input,select,button')){e.preventDefault();togglePair()}
@@ -98,18 +102,24 @@ function togglePair(){
 function buildReels(){
   runBoth=false;tick=0;elapsed=0
   const z=+$('pairZone').value
+  const requested=+$('pairDispatch').value
+  const sentCount=requested<0?bestIndex(model.returns[z]):requested
   reels=stages.map((_,g)=>{
-    const k=g===3?bestIndex(model.returns[z]):0
+    const k=g===3?sentCount:0
     const frames=[detachment(+$('pairSeed').value,k,z)]
     while(!finished(frames.at(-1)))frames.push(advance(structuredClone(frames.at(-1)),g,model.q))
     return frames
   })
   const moments=[
-    ['残血换位',0,1,f=>f.units.some(u=>u.hp&&u.back)],
+    ['首次后撤',0,1,f=>f.units.some(u=>u.hp&&u.back)],
+    ['撤出火线',0,1,f=>f.units.some(u=>{
+      const later=reels[1][f.n+15]?.units[u.id]
+      return u.hp&&u.back&&later?.hp&&later.x<u.x-50
+    })],
     ['装填拉扯',1,2,f=>f.units.some(u=>u.hp&&u.kiting)],
     ['侧翼绕行',2,3,f=>f.units.some(u=>u.raid&&u.x>230)],
-    ['红方回防',2,3,f=>f.units.some(u=>u.guard)],
     ['矿车中弹',2,3,f=>f.mine.hp<400],
+    ['红方回防',2,3,f=>f.units.some(u=>u.guard)],
     ['矿车被毁',2,3,f=>!f.mine.hp]
   ]
   $('moments').replaceChildren()
@@ -127,6 +137,16 @@ function buildReels(){
     $('moments').append(b)
     for(let i=Math.max(0,n-5);i<=n+7&&i<reels[r].length;i++)reels[r][i].slow=true
   }
+  $('moments').append(...[...$('moments').children].sort((a,b)=>a.dataset.tick-b.dataset.tick))
+  const trial=document.createElement('button')
+  trial.className='outline'
+  trial.textContent=sentCount?'恢复第四代自选':'试派两辆袭矿 ↗'
+  trial.onclick=()=>{
+    $('pairDispatch').value=sentCount?'-1':'2'
+    $('pairDispatch').onchange()
+    if(!sentCount)togglePair()
+  }
+  $('moments').append(trial)
   paintPair()
 }
 function slow(){return $('autoSlow').checked&&panelIds.some(id=>reels[+$(id+'Gen').value][tick]?.slow)}
@@ -152,14 +172,14 @@ function paintPair(){
     let call=g<2?stages[g]:orders[f.order?.action??decide(f,model.q).action]
     let note=explanations[g]
     if(f.n){
-      note='击毁 '+(7-b)+'　损失 '+(9-a)+'　净值 '+(trade(f)+income(f))
+      note='击毁 '+(7-b)+'　损失 '+(7-a)+'　净值 '+(trade(f)+income(f))
       if(count('back'))call+=' · '+count('back')+' 辆后撤'
       else if(count('kiting'))call+=' · '+count('kiting')+' 辆倒车'
     }
     if(g===3){
       let k=f.units.filter(u=>u.raid).length
-      call='派出 '+k+' 辆 · '+(!f.mine.hp?'摧毁矿车':!count('raid')?'袭矿队全灭':f.mine.x>750?'矿车避险':count('guard')?'红方回防':'沿上路袭矿')
-      note='矿车 '+f.mine.hp+'/400　停采 '+(f.mine.stopped/10).toFixed(1)+'s　净值 '+(trade(f)+income(f))
+      call=!k?'AI 自选 · 全队集中':'试派 '+k+' 辆 · '+(!f.mine.hp?'摧毁矿车':!count('raid')?'袭矿队全灭':f.mine.x>750?'矿车避险':count('guard')?'红方回防':'沿上路袭矿')
+      note=!k?'与第三代同策　净值 '+trade(f):'矿车 '+f.mine.hp+'/400　停采 '+(f.mine.stopped/10).toFixed(1)+'s　净值 '+(trade(f)+income(f))
     }
     $(id+'Call').textContent=end?'结束 · '+(f.n/10).toFixed(1)+'s　'+(a===b?'战平':a>b?'蓝方占优':'红方占优'):call
     $(id+'Note').textContent=note

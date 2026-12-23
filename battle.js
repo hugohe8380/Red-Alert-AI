@@ -29,7 +29,7 @@ function line(a,b,color,width=2){
 let model=frozen
 const gen=()=>Number($('generation').value)
 const zone=()=>Number($('zone').value)
-const sent=()=>gen()===3?bestIndex(model.returns[zone()]):0
+const sent=()=>gen()===3?(+$('dispatch').value<0?bestIndex(model.returns[zone()]):+$('dispatch').value):0
 $('seed').innerHTML=Array.from({length:60},(_,i)=>'<option>'+(8000+i)+'</option>').join('')
 let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
 function draw(sFrame=s,history=hist,markers=true){
@@ -39,14 +39,14 @@ function render(s,history,markers){
   c.clearRect(0,0,1000,560)
   if(s.mine){ridge(s);harvester(s);if(markers)pathsOnField(s,history)}
   for(let a of s.units)if(a.hp){
-    if(vision&&c.canvas===canvas&&(s.units[a.target]?.hp||s.mine&&a.target===16&&s.mine.hp)){
+    if(vision&&c.canvas===canvas&&(s.units[a.target]?.hp||s.mine&&a.target===s.mine.id&&s.mine.hp)){
       c.setLineDash([6,4]);line(a,s.units[a.target]||s.mine,a.team?'#ff4328':'#0055ff',2);c.setLineDash([])
     }
     if(a.order?.x)line(a,a.order,'#baff95')
   }
   for(let a of s.units.slice().sort((a,b)=>!!a.hp-!!b.hp||a.y-b.y))tank(a,s)
   for(let p of s.shots){
-    let b=s.mine&&p.target===16?s.mine:s.units[p.target],k=(s.n-p.n)/(p.end-p.n)
+    let b=s.mine&&p.target===s.mine.id?s.mine:s.units[p.target],k=(s.n-p.n)/(p.end-p.n)
     const pos=t=>({x:p.x+(b.x-p.x)*t,y:p.y+(b.y-p.y-5)*t})
     line(pos(Math.max(0,k-.14)),pos(k),'#ff941a',5);line(pos(Math.max(0,k-.1)),pos(k),'#fffabe',2)
   }
@@ -60,7 +60,7 @@ function render(s,history,markers){
   if(drag&&!s.mine){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
-const unit=id=>s.mine&&id===16?"红方矿车":(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
+const unit=id=>s.mine&&id===s.mine.id?"红方矿车":(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
 function update(){
   $('leftType').textContent=tanks[s.units[0].kind].name;$('rightType').textContent=tanks[s.units.at(-1).kind].name
   const [l,r]=tally(s),end=finished(s),max=hist.length-1
@@ -92,10 +92,11 @@ function update(){
     }
     if(g===3){
       const raid=s.mine
-      text+='<p>开局正面 '+(9-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，停采 '+(raid.stopped/10).toFixed(1)+' 秒。</p>'
+      text+='<b>'+(k?'试派 '+k+' 辆 · AI 建议集中':'AI 自选 · 全队集中')+'</b>'
+      text+='<p>开局正面 '+(7-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，停采 '+(raid.stopped/10).toFixed(1)+' 秒。</p>'
       if(end)text+='<b>总净值 '+(trade(s)+income(s))+'</b>'
-      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，侧翼阻断 '+income(s)+'，袭矿车损失 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':'观察上方矿道。红方发现突袭后按防守等级抽调犀牛，矿车中弹会尝试返回精炼厂。'
-    }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆灰熊减 700。'
+      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，侧翼阻断 '+income(s)+'，袭矿车损失 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':k?'观察上方矿道。矿车中弹会尝试返回精炼厂。':'本档训练中，全队集中平均净值最高。切换到试派，观察正面损失能否被袭矿收入抵消。'
+    }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆犀牛减 900。'
     $('command').innerHTML=text
   }
   draw()
@@ -184,9 +185,9 @@ function animate(t){
 function syncGeneration(){
   const custom=gen()<0
   $('custom').hidden=!custom;$('researchControls').hidden=custom
-  $('zoneLine').hidden=gen()!==3
+  $('trialLine').hidden=$('zoneLine').hidden=gen()!==3
   document.querySelector('.compare').hidden=!custom
   mode(false)
 }
-for(const id of ['generation','seed','zone'])$(id).onchange=syncGeneration
+for(const id of ['generation','seed','zone','dispatch'])$(id).onchange=syncGeneration
 syncGeneration();requestAnimationFrame(animate)

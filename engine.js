@@ -33,7 +33,7 @@ function step(s,opt){
   s.n++
   s.fx=s.fx.filter(f=>s.n-f.n<13)
   for(let p of shots)if(p.end===s.n){
-    let b=s.mine&&p.target===16?s.mine:units[p.target],prev=b.hp
+    let b=s.mine&&p.target===s.mine.id?s.mine:units[p.target],prev=b.hp
     b.hp=Math.max(0,prev-p.hit)
     s.waste[1-b.team]+=Math.max(0,p.hit-prev)
     s.fx.push({x:b.x,y:b.y,n:s.n,big:!!prev&&!b.hp})

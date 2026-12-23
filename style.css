@@ -91,3 +91,8 @@ dialog{border:0;max-width:min(92%,520px);border-radius:14px;padding:30px;color:v
 .pair{scroll-margin-top:10px}
 .screen .hud{top:auto;bottom:8px;height:32px}
 @media(max-width:760px){.screen .hud{height:23px;bottom:4px}.pair{scroll-margin-top:6px}}
+
+.filters{flex-wrap:wrap;row-gap:5px}
+#moments button:last-child{border-color:#8f403c;color:#aa312b}
+#moments button:last-child:hover{background:#fbe4dc}
+@media(max-width:950px){#compare .heading{flex-wrap:wrap;gap:10px}}
