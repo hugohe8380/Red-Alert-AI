@@ -1,6 +1,6 @@
-importScripts('engine.js?v=5','commander.js')
+importScripts('engine.js?v=7','commander.js?v=7')
 onmessage=()=>{
-  const model=learn(600,(done,total)=>postMessage({done,total}))
+  const model=learn(600,done=>postMessage({done}))
   const result=evaluateModel(model)
   postMessage({model,result})
 }

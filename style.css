@@ -76,3 +76,18 @@ dialog{border:0;max-width:min(92%,520px);border-radius:14px;padding:30px;color:v
 #command small,#command p,#researchControls a{font-size:13px;line-height:1.5}#command h3{margin-bottom:3px}
 .qrow{margin:1px 0}.panel .primary{padding:10px}.lab{align-items:start}.panel{min-height:100%}.screen:not(.large) .field{aspect-ratio:1000/560}
 }
+#compare .heading{margin:26px 0 20px;align-items:center}#compare h1{font-size:clamp(27px,2.7vw,37px);margin:6px 0 0}
+.filters,.controls,.strip,.key{display:flex;align-items:center;gap:18px}.filters label{color:var(--muted);font-size:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.duel{background:white;border:1px solid #d7dce0;border-radius:12px;overflow:hidden}
+.strip{padding:9px 15px;justify-content:space-between}.strip select{font-weight:bold;font-size:16px;padding:4px 6px;border:0}.strip b{font-size:14px}
+.land{position:relative;width:100%;aspect-ratio:1000/560}
+.caption{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:14px;line-height:1.5}.caption div{color:var(--muted);font-variant-numeric:tabular-nums}
+.controls{background:var(--ink);color:white;margin-top:16px;padding:11px 15px;border-radius:9px;gap:15px}.controls .primary{font-size:14px;min-width:96px;padding:9px 14px}.controls label{white-space:nowrap;font-size:14px}.controls input[type=range]{flex:1}.controls select{background:#33404c;color:white;padding:6px}.controls input{accent-color:var(--red)}#duoTime{min-width:94px;font:14px Consolas,monospace}
+.key{font-size:13px;flex-wrap:wrap;color:#465467;gap:12px 21px}.key span:before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:#fb9c20}.key span:nth-child(2):before{background:#8bc64d}.key span:nth-child(3):before{background:#28c9d9}.key span:nth-child(4):before{background:#edc92e}.key span:nth-child(5):before{background:#f8888e}
+#compare p{font-size:14px}#moments button{font-size:13px;padding:7px 12px}.land canvas{background-size:100% 100%}
+@media(max-width:1080px){.caption{display:block;font-size:13px}.strip{gap:2px;padding:8px}.strip select{font-size:14px}.strip b{font-size:12px}}
+@media(max-width:760px){.pair{grid-template-columns:1fr;gap:7px}.caption{padding:5px 9px;display:flex;gap:2px;font-size:11px}.strip{padding:3px 6px}.controls{gap:9px;flex-wrap:wrap;margin-top:7px;padding:7px;position:sticky;bottom:2px;z-index:1}.controls .primary{min-width:68px;padding:7px 8px;font-size:12px}#duoTime{min-width:65px;font-size:11px}#duoSeek{flex:1 0 95%;order:-1}.controls label,.controls select{font-size:11px}.controls select{padding:3px}.filters{gap:12px}.filters select{padding:3px 6px}.filters label{font-size:12px}#compare .heading{flex-wrap:wrap;gap:8px;margin:12px 0}#compare h1{font-size:21px}.kicker{font-size:10px}#moments{margin:10px 0}#moments button{font-size:11px;padding:5px 7px}.key{font-size:11px;gap:4px 9px}nav{gap:5px}nav a{font-size:13px}}
+#compare .pair article.duel{margin:0}
+.pair{scroll-margin-top:10px}
+.screen .hud{top:auto;bottom:8px;height:32px}
+@media(max-width:760px){.screen .hud{height:23px;bottom:4px}.pair{scroll-margin-top:6px}}

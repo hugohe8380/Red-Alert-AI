@@ -56,26 +56,28 @@ function renderAccount(i){
   })
 }
 function route(){
-  const id=['battle','eco','learn'].find(k=>location.hash==='#'+k)||'battle'
+  const id=['battle','eco','learn','compare'].find(k=>location.hash==='#'+k)||'compare'
+  runBoth=false
   playing=false;$('screen').classList.remove('large');update()
   document.querySelectorAll('main section').forEach(e=>e.hidden=e.id!==id)
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+id))
   if(id==='eco'&&!$('ecoTabs').children.length){choose('ecoTabs',accounts.map(a=>a[0]),renderAccount)}
+  if(id==="compare")buildReels()
   scrollTo(0,0)
 }
-window.onhashchange=route;route()
+compareInit();window.onhashchange=route;route()
 $('learn').innerHTML=intro(2,'训练与验证','先让蓝方学进退，再冻结战术，比较不同分兵方案。测试时不再调整参数。')+
 `<article class="card"><h2>在这台设备上复现实验</h2>
-<p>从空白 Q 表开始，跑 600 场战术训练。再用 60 个不同开局，各跑集中、派一辆和派两辆。最后用另外 60 个开局，比较四代和一条简单规则。</p>
+<p>从空白 Q 表开始，跑 600 场战术训练。再用 60 个不同开局，在三档防守下各跑集中、派一辆和派两辆，共 540 场。最后用另外 60 个开局，比较四代和一条简单规则。</p>
 <div class="row"><button id="retrain" class="primary">重新训练并测试</button><span id="progress" role="status">当前使用随论文发布的模型</span></div>
-<progress id="bar" max="1080" value="0" hidden></progress></article>
+<progress id="bar" max="1140" value="0" hidden></progress></article>
 <article class="card"><h2>如何选择侧翼兵力</h2>
-<p>每派一辆车，按严防、普通、空虚分别阻断 4、16、24 秒采矿，单车损失概率分别假设为 75%、25%、5%。每秒 50，侧翼损失每辆扣 700。表内是训练方案的平均总净值，蓝色为最高值。</p>
+<p>每档防守都跑三种方案。严防会提前抽调两辆犀牛，普通抽一辆，空虚不主动抽车。每停采一秒加 50，摧毁矿车另加 1,400。全部坦克损失均按造价计入。表内是训练方案的平均总净值，蓝色为最高值。</p>
 <div id="payoff"></div></article>
-<article class="card"><h2>未参与训练的开局 · 场均净值</h2><p>数字越高越好。前三代与不退对照全员留在正面。第四代的总净值包含假设的侧翼收支。</p>
+<article class="card"><h2>未参与训练的开局 · 场均净值</h2><p>数字越高越好。前三代与不退对照全员留在正面。第四代的总净值包含矿车受损引起的收入变化。</p>
 <div id="scores"></div><div class="row"><a href="#battle" class="outline" id="watch">查看第四代决策 ↗</a><a class="outline" href="evaluation.csv" download id="save">下载测试明细 ↓</a></div>
-<details><summary>训练用到了哪些信息？</summary><p>每秒读取一次数量优劣、蓝方残血车数（0、1、至少 2）、蓝方是否还剩四辆或更少，共 12 种状态。残血线是 120。每次可选推进集火、掩护撤退、就近分火。更新目标为本秒净交换变化加下个状态最大估值的 95%，终局只用实际变化。探索概率从 65% 逐渐降至约 10%。</p>
-<p>训练开局为 1000–1599，分兵比较为 3000–3059，最后测试为 8000–8059。每次都用相同种子，复跑用于核验结果。侧翼收支按假设计算，只有正面实际跑战斗模拟。</p></details></article>`
+<details><summary>训练用到了哪些信息？</summary><p>每秒读取一次数量优劣、蓝方残血车数（0、1、至少 2）、正面是否有车装填还需超过 16 个计时单位，共 12 种状态。残血线是 120。每次可选推进集火、残血换位、装填拉扯。更新目标为本秒净交换变化加下个状态最大估值的 95%，终局只用实际变化。探索概率从 65% 逐渐降至约 10%。</p>
+<p>训练开局为 1000–1599，分兵比较为 3000–3059，最后测试为 8000–8059。每次都用相同种子，复跑用于核验结果。主战场与矿区共用一条时间线，单局最多 22 秒。</p></details></article>`
 function matrix(names,cols,data,highlight){
   return '<table><thead><tr><th>方案</th>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+data.map((row,i)=>'<tr><td>'+names[i]+'</td>'+row.map((v,j)=>'<td class="'+(highlight&&j===bestIndex(row)?'bluetext':'')+'">'+Math.round(v).toLocaleString('en-US')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
@@ -91,7 +93,7 @@ $('retrain').onclick=()=>{
   if(location.protocol==='file:'){status.textContent='请在已发布的网站上重新训练。离线仍可使用预训练模型。';return}
   btn.disabled=true;bar.hidden=false;bar.value=0
   status.textContent='正在创建空白 Q 表…'
-  const worker=new Worker('worker.js')
+  const worker=new Worker('worker.js?v=7')
   const finish=()=>{worker.terminate();btn.disabled=false;bar.hidden=true}
   worker.onerror=()=>{finish();status.textContent='训练未完成，原模型已保留。请刷新后再试。'}
   worker.onmessage=({data})=>{
@@ -103,11 +105,11 @@ $('retrain').onclick=()=>{
       download=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
       $('save').href=download
       status.textContent='训练和测试完成。战场已载入本次模型。'
-      if(gen()>=2)reset()
+      if(gen()>=2)reset();if(!$('compare').hidden)buildReels()
       finish()
     }else{
       bar.value=data.done
-      status.textContent=data.done<600?'战术训练 '+data.done+' / 600':data.done<780?'分兵比较 '+(data.done-600)+' / 180':'策略已冻结，正在测试…'
+      status.textContent=data.done<600?'战术训练 '+data.done+' / 600':data.done<1140?'分兵比较 '+(data.done-600)+' / 540':'策略已冻结，正在测试…'
     }
   }
   worker.postMessage('start')

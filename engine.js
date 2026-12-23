@@ -26,25 +26,28 @@ function formation(seed=33,setup='budget'){
 function tally(s){
   return [0,1].map(t=>s.units.filter(u=>u.team===t&&u.hp>0).length)
 }
-function finished(s){return s.n>=600||tally(s).includes(0)}
+function finished(s){if(s.mine)return s.n>=220||(!s.shots.length&&(!tally(s)[0]||(!tally(s)[1]&&(!s.mine.hp||!s.units.some(u=>u.raid&&u.hp)))))
+  return s.n>=600||tally(s).includes(0)}
 function step(s,opt){
   let {units,shots}=s
   s.n++
   s.fx=s.fx.filter(f=>s.n-f.n<13)
   for(let p of shots)if(p.end===s.n){
-    let b=units[p.target],prev=b.hp
+    let b=s.mine&&p.target===16?s.mine:units[p.target],prev=b.hp
     b.hp=Math.max(0,prev-p.hit)
     s.waste[1-b.team]+=Math.max(0,p.hit-prev)
     s.fx.push({x:b.x,y:b.y,n:s.n,big:!!prev&&!b.hp})
     if(prev&&!b.hp)s.events.unshift([s.n,b.id,p.from])
   }
   s.shots=shots.filter(p=>p.end>s.n)
+  if(s.mine)mineStep(s)
   let alive=units.filter(u=>u.hp),moves=[]
   // Alternate priority for simultaneous planning.
   if(s.n%2)alive.reverse()
   for(let a of alive){
     const t=a.team,policy=opt[t],side=t?-1:1
-    let foes=alive.filter(b=>b.team!==t)
+    let foes=s.mine?targets(s,a,alive):alive.filter(b=>b.team!==t)
+    if(s.mine&&!foes.length){a.target=-1;continue}
     if(!foes.length)break
     let closest=foes.reduce((b,c)=>dist(a,b)<dist(a,c)?b:c)
     const spec=tanks[a.kind], reach=spec.range*54
@@ -54,10 +57,10 @@ function step(s,opt){
     if(decision||!units[a.target]?.hp){
       for(let e of foes){
         const d=dist(a,e),incoming=policy.split?s.shots.filter(p=>p.target===e.id).length*spec.hit:0
-        let score=-d-(policy.focus?(e.hp/tanks[e.kind].hp)*160:0)-(d>reach?400:0)-(incoming>=e.hp?800:0)
+        let score=-d-(policy.focus?(e.hp/(tanks[e.kind]?.hp||400))*160:0)-(d>reach?400:0)-(incoming>=e.hp?800:0)
         if(score>best){best=score;b=e}
       }
-      a.back=policy.pull&&a.hp<=spec.hp*(policy.threshold??.48)&&alive.some(e=>e.team===t&&e.hp>spec.hp*.48)&&dist(a,closest)<tanks[closest.kind].range*54+20
+      a.back=policy.pull&&a.hp<=spec.hp*(policy.threshold??.48)&&alive.some(e=>e.team===t&&e.hp>spec.hp*.48)&&dist(a,closest)<(tanks[closest.kind]?.range||0)*54+20
     }else b=units[a.target]
     if(manual?.hp)b=manual
     if(a.target!==b.id)s.commands[t]++
@@ -65,6 +68,10 @@ function step(s,opt){
     let d=dist(a,b),goal=b,speed=d>reach-8?spec.speed*.76:0
     a.angle=Math.atan2(b.y-a.y,b.x-a.x)
     if(a.back){goal={x:a.x-side*70,y:a.y+(a.y<280?-16:16)};speed=spec.speed*.76}
+    if(s.mine){
+      const move=maneuver(s,a,b,policy,alive,goal,speed)
+      goal=move.goal;speed=move.speed
+    }
     if(a.order?.x!=null){
       goal=a.order;speed=dist(a,goal)>6?spec.speed*.76:0
       if(!speed)delete a.order
@@ -76,15 +83,15 @@ function step(s,opt){
       if(r<55){dx+=(a.x-e.x)/r*(55-r)*.24;dy+=(a.y-e.y)/r*(55-r)*.24}
     }
     moves.push({a,dx,dy})
-    if(a.cd<=0&&d<=reach){
+    if(a.cd<=0&&d<=reach&&(!s.mine||lineOfFire(a,b))){
       a.cd+=spec.rof;a.fire=s.n
       s.shots.push({from:a.id,hit:spec.hit,x:a.x+Math.cos(a.angle)*34,y:a.y+Math.sin(a.angle)*34-9,
         target:b.id,n:s.n,end:s.n+Math.ceil(d/54)})
     }
   }
   for(let {a,dx,dy} of moves){
-    a.x=clamp(a.x+dx,98,902);a.y=clamp(a.y+dy,100,463)
-    if(Math.hypot(dx,dy)>2)a.body=Math.atan2(dy,dx)
+    a.x=clamp(a.x+dx,65+(s.mine?0:33),s.mine?930:902);a.y=clamp(a.y+dy,s.mine?65:100,s.mine?498:463)
+    if(Math.hypot(dx,dy)>2)a.body=Math.atan2(dy,dx)+(s.mine&&(a.back||a.kiting)?Math.PI:0)
   }
   return s
 }

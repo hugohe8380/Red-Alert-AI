@@ -1,41 +1,110 @@
-// All generations use the same step(), collision model and units.
-// Each learned order lasts one simulated second.
-const orders=['推进集火','掩护撤退','就近分火']
-const options=[{...expert,pull:false},expert,{...basic,split:true}]
+const orders=['推进集火','残血换位','装填拉扯']
+const options=[{...expert,pull:false},expert,{...expert,kite:true,pull:false}]
 const zones=['严防','普通','空虚']
-const stages=['就近攻击','固定微操','学习进退','学习分兵']
-function detachment(seed,k){
+const stages=['就近攻击','残血换位','学习拉扯','分兵袭矿']
+const bestIndex=row=>row.indexOf(Math.max(...row))
+const lookup=(q,key)=>q[key]||[0,0,0]
+const income=s=>s.mine.stopped*5+(!s.mine.hp?1400:0)
+function detachment(seed,k,z=1){
   const s=formation(seed,'budget')
-  s.units=s.units.filter(u=>!(k>=1&&u.id===5||k===2&&u.id===8))
-  s.units.forEach((u,i)=>u.id=i)
-  s.counts[0]-=k
+  for(const u of s.units){
+    u.y=348+(u.y-280)*.89
+    u.x+=u.team?54:-54
+    u.raid=k>0&&u.id===5||k>1&&u.id===6
+  }
+  s.zone=z
+  s.mine={id:16,team:1,kind:'ore',x:747,y:94,hp:400,stopped:0,panic:0}
   return s
 }
 function trade(s){
   const [a,b]=tally(s)
-  return (7-b)*900-(s.counts[0]-a)*700
+  return (7-b)*900-(9-a)*700
+}
+// A ridge separates the northern ore road from the main clearing.
+function lineOfFire(a,b){
+  if((a.y<161)===(b.y<161))return true
+  const crossing=a.x+(b.x-a.x)*(161-a.y)/(b.y-a.y)
+  return crossing<240||crossing>647
+}
+function mineStep(s){
+  const m=s.mine,raiders=s.units.filter(u=>u.raid&&u.hp)
+  if(!s.alarm&&raiders.some(a=>a.x>=[325,498,710][s.zone])){
+    s.alarm=s.n
+    const guards=s.units.filter(a=>a.team&&a.hp).sort((a,b)=>dist(a,m)-dist(b,m))
+    for(let a of guards.slice(0,[2,1,0][s.zone]))a.guard=true
+  }
+  if(m.hp&&s.fx.some(f=>f.n===s.n&&f.x===m.x&&f.y===m.y))m.panic=26
+  if(m.hp){
+    if(m.panic>0){m.x=Math.min(884,m.x+3.7);m.panic--}
+    else m.x=Math.max(747,m.x-3.7)
+  }
+  if(!m.hp||m.x>750)m.stopped++
+  if(!raiders.length)for(let u of s.units)u.guard=false
+}
+function targets(s,a,alive){
+  if(a.raid&&s.mine.hp)return [s.mine]
+  const enemies=alive.filter(b=>a.team!==b.team)
+  if(a.guard){
+    const flank=enemies.filter(e=>e.raid)
+    if(flank.length)return flank
+  }
+  const main=enemies.filter(e=>!e.raid&&!e.guard)
+  return main.length?main:enemies
+}
+function maneuver(s,a,b,p,alive,goal,speed){
+  const reach=tanks[a.kind].range*54,max=tanks[a.kind].speed*.76
+  a.kiting=false;a.cover=false
+  if(a.raid&&b===s.mine){
+    a.back=false
+    const lane=a.id===5?72:128
+    if(a.y>lane+6&&a.x<235)return {goal:{x:174,y:lane},speed:max}
+    return {goal:{x:b.x,y:lane},speed:a.x<b.x-190?max:0}
+  }
+  if(a.guard&&a.y>120){
+    a.back=false
+    return {goal:{x:695,y:96},speed:max}
+  }
+  if(!lineOfFire(a,b)){
+    a.back=false
+    const x=a.x<240&&b.x<240?178:695
+    return {goal:{x,y:a.y<161?110:211},speed:max}
+  }
+  if(a.team||a.raid)return {goal,speed}
+  if(a.back)a.exitUntil??=s.n+22
+  if(a.exitUntil&&s.n<a.exitUntil&&p.pull)a.back=true
+  else if(!a.back)delete a.exitUntil
+  if(a.back){
+    return {goal:{x:a.x-110,y:a.y+(a.id%2?42:-42)},speed:max}
+  }
+  if(p.kite&&a.cd>16&&dist(a,b)<reach+32){
+    a.kiting=true
+    return {goal:{x:a.x-80,y:a.y+(a.id%2?12:-12)},speed:max}
+  }
+  if(p.pull&&a.hp>144&&alive.some(e=>!e.team&&!e.raid&&e.hp<=120&&Math.abs(e.y-a.y)<85&&e.x>a.x-35)){
+    a.cover=true
+    speed=dist(a,b)>reach-47?max:0
+  }
+  return {goal,speed}
 }
 function observe(s){
-  const [a,b]=tally(s)
-  const hurt=s.units.filter(u=>!u.team&&u.hp&&u.hp<=120).length
-  return [a>=b?1:0,Math.min(2,hurt),a<=4?1:0].join('')
+  const front=s.units.filter(u=>!u.team&&!u.raid&&u.hp)
+  return [front.length>=s.units.filter(u=>u.team&&!u.guard&&u.hp).length?1:0,
+    Math.min(2,front.filter(u=>u.hp<=120).length),front.some(u=>u.cd>16)?1:0].join('')
 }
 function describe(key){
-  return (key[0]==='1'?'数量持平或领先':'数量落后')+' · '+['无残血','1 辆残血','至少 2 辆残血'][key[1]]+' · '+(key[2]==='1'?'至多 4 辆':'超过 4 辆')
+  return (key[0]==='1'?'正面数量不落后':'正面数量落后')+' · '+['无残血','1 辆残血','多辆残血'][key[1]]+' · '+(key[2]==='1'?'仍在装填':'接近就绪')
 }
-const bestIndex=row=>row.indexOf(Math.max(...row))
-const lookup=(q,key)=>q[key]||[0,0,0]
 function decide(s,q,explore=0,random=null){
   const key=observe(s),row=lookup(q,key)
   const action=explore&&random()<explore?Math.floor(random()*3):bestIndex(row)
   return {key,action,values:[...row]}
 }
 function advance(s,stage,q,epsilon=0,random=null){
-  if(stage>=2&&s.n%10===0)s.order=decide(s,q,epsilon,random)
-  return step(s,[stage===0?basic:stage===1?expert:options[s.order.action],basic])
+  if(stage>=2&&stage!==4&&s.n%10===0)s.order=decide(s,q,epsilon,random)
+  return step(s,[stage===0?basic:stage===1?expert:stage===4?options[0]:options[s.order.action],basic])
 }
-function episode(seed,stage,k,q,epsilon=0,random=null,visits=null){
-  const s=detachment(seed,k)
+function episode(seed,stage,k,q,z=1,epsilon=0,random=null,visits=null){
+  const s=detachment(seed,k,z)
   while(!finished(s)){
     const prev=trade(s)
     for(let t=0;t<10&&!finished(s);t++)advance(s,stage,q,epsilon,random)
@@ -47,47 +116,33 @@ function episode(seed,stage,k,q,epsilon=0,random=null,visits=null){
       row[action]+=rate*(target-row[action])
     }
   }
-  return trade(s)
-}
-// Side lane: assumed seconds denied per car, chance each dispatched car is lost.
-// Common draws for all decisions in a scenario, independent of the front battle.
-function side(seed,k,zone){
-  const r=rng(Math.imul(seed,2654435761)>>>0)
-  let losses=0
-  for(let i=0;i<k;i++)losses+=r()<[.75,.25,.05][zone]
-  return {income:[4,16,24][zone]*k*50,losses}
+  return s
 }
 function learn(n=600,progress=()=>{}){
   const q={},visits={},r=rng(417)
   for(let i=0;i<n;i++){
-    episode(1000+i,2,i%3,q,.65-.55*i/n,r,visits)
-    if(i%50===49)progress(i+1,n+180)
+    episode(1000+i,2,0,q,1,.65-.55*i/n,r,visits)
+    if(i%50===49)progress(i+1)
   }
   const returns=zones.map(()=>[0,0,0])
   for(let i=0;i<60;i++){
-    for(let k=0;k<3;k++){
-      const front=episode(3000+i,2,k,q)
-      for(let z=0;z<3;z++){
-        const {income,losses}=side(3000+i,k,z)
-        returns[z][k]+=(front+income-losses*700)/60
-      }
+    for(let k=0;k<3;k++)for(let z=0;z<3;z++){
+      const s=episode(3000+i,2,k,q,z)
+      returns[z][k]+=(trade(s)+income(s))/60
     }
-    if(i%10===9)progress(n+(i+1)*3,n+180)
+    if(i%5===4)progress(n+(i+1)*9)
   }
   return {q,visits,returns}
 }
 function evaluateModel(model){
-  let lines=['seed,zone,stage,sent,front,denied,lost,net'],total=[0,0,0,0,0],byZone=zones.map(()=>[0,0,0,0,0])
+  const lines=['seed,zone,stage,sent,tank_trade,stopped_ticks,miner_destroyed,raiders_lost,net'],total=[0,0,0,0,0],byZone=zones.map(()=>[0,0,0,0,0])
   for(let seed=8000;seed<8060;seed++){
-    const fronts=[0,1,2].map(k=>episode(seed,2,k,model.q))
-    const base=[0,1].map(stage=>episode(seed,stage,0,model.q))
-    const pushOnly=trade(duel(seed,options[0],basic,"budget"))
-    zones.forEach((_,z)=>[...stages,"不退对照"].forEach((name,stage)=>{
+    const base=[0,1,2,3,4].map(stage=>stage===3?null:episode(seed,stage,0,model.q))
+    zones.forEach((_,z)=>[...stages,'不退对照'].forEach((name,stage)=>{
       const k=stage===3?bestIndex(model.returns[z]):0
-      const front=stage===4?pushOnly:stage<2?base[stage]:fronts[k]
-      const {income,losses}=side(seed,k,z)
-      const net=front+income-700*losses
-      lines.push([seed,z,stage,k,front,income,losses,net].join(','))
+      const s=base[stage]||episode(seed,3,k,model.q,z)
+      const net=trade(s)+income(s)
+      lines.push([seed,z,stage,k,trade(s),s.mine.stopped,+!s.mine.hp,s.units.filter(u=>u.raid&&!u.hp).length,net].join(','))
       total[stage]+=net;byZone[z][stage]+=net
     }))
   }

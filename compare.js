@@ -1,0 +1,175 @@
+const signals={raid:'#ffe36b',guard:'#ff9787',back:'#ffb145',kiting:'#7af3fd',cover:'#bcff76'}
+function intent(a){
+  return a.raid?'raid':a.guard?'guard':a.back?'back':a.kiting?'kiting':a.cover?'cover':''
+}
+function pathsOnField(f,frames){
+  c.save()
+  for(const a of f.units){
+    const key=intent(a),color=signals[key]
+    if(!a.hp||!color)continue
+    let start=f.n
+    while(start>0&&f.n-start<(a.raid?30:11)&&intent(frames[start].units[a.id])===key)start--
+    const old=frames[start]?.units[a.id]||a
+    c.beginPath();c.ellipse(a.x,a.y,27,17,0,0,Math.PI*2)
+    c.strokeStyle='#191e28bb';c.lineWidth=6;c.stroke()
+    c.lineWidth=3;c.strokeStyle=color;c.stroke()
+    if(a.raid&&a.x<470&&f.mine.hp){
+      c.setLineDash([10,9]);c.strokeStyle='#532b17ce';c.lineWidth=5
+      c.beginPath();c.moveTo(a.x,a.y)
+      const lane=a.id===5?72:128
+      if(a.x<174)c.lineTo(174,lane)
+      c.lineTo(545,lane);c.stroke()
+      c.strokeStyle=color;c.lineWidth=2.5;c.stroke();c.setLineDash([])
+    }
+    if(dist(old,a)<6)continue
+    c.beginPath();c.moveTo(old.x,old.y)
+    for(let j=start;j<=f.n;j++){
+      const p=frames[j]?.units[a.id];if(p)c.lineTo(p.x,p.y)
+    }
+    c.lineWidth=6;c.strokeStyle='#151b2299';c.stroke()
+    c.lineWidth=3;c.strokeStyle=color;c.stroke()
+    if(!a.raid){
+      c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(a.y-old.y,a.x-old.x))
+      c.beginPath();c.moveTo(38,0);c.lineTo(24,-8);c.lineTo(24,8);c.closePath();c.fillStyle=color;c.fill();c.restore()
+    }
+  }
+  c.restore()
+}
+function fieldLabels(f){
+  function flag(x,y,msg,color){
+    c.save();c.font='bold 19px Microsoft YaHei,sans-serif';c.textAlign='center'
+    const width=c.measureText(msg).width+17
+    x=clamp(x,width/2+5,995-width/2)
+    box(x-width/2,y-21,width,29,'#11202bea')
+    c.fillStyle=color;c.fillText(msg,x,y);c.restore()
+  }
+  const m=f.mine
+  flag(m.x,37,!m.hp?'矿车被毁':m.x>750?'停采避险':'采矿中','#ffe693')
+  const done=new Set()
+  for(const a of f.units){
+    const key=intent(a)
+    if(!a.hp||!key||done.has(key))continue
+    if(key==='raid'&&!m.hp)continue
+    if(key==='cover'||key==='kiting'&&done.has('back'))continue
+    done.add(key)
+    flag(a.x,a.y<145?a.y+39:a.y-48,{raid:'袭矿',guard:'回防',back:'残血后撤',kiting:'装填倒车'}[key],signals[key])
+  }
+}
+let reels=[],tick=0,runBoth=false,limit=0,previous=0,elapsed=0,lastPaint=-1
+const panelIds=['left','right']
+const explanations=['就近开火，受伤后继续作战','残血车向后退，附近健康车前压','装填时倒车，接近就绪再进射程','后排出发绕行矿道，正面继续交火']
+function compareInit(){
+  $('compare').innerHTML=`
+  <div class="heading"><div><div class="kicker">TACTICAL REPLAY</div><h1>四代 AI，同步对照</h1></div>
+  <div class="filters"><label>开局 <select id="pairSeed">${$('seed').innerHTML}</select></label>
+  <label>矿区 <select id="pairZone">${$('zone').innerHTML}</select></label></div></div>
+  <div class="pair">${panelIds.map((id,i)=>`<article class="duel">
+  <div class="strip"><select id="${id}Gen" aria-label="${i?'右':'左'}侧指挥官">${stages.map((label,j)=>'<option value="'+j+'" '+(j===i*3?'selected':'')+'>第 '+(j+1)+' 代 · '+label+'</option>').join('')}</select>
+  <b id="${id}Score"></b></div>
+  <div class="land"><canvas id="${id}Field" width="1400" height="784" aria-label="${i?'右':'左'}侧同步战场"></canvas></div>
+  <div class="caption"><b id="${id}Call"></b><div id="${id}Note"></div></div>
+  </article>`).join('')}</div>
+  <div class="controls">
+  <button id="duoPlay" class="primary"></button><button title="从头回看" id="duoReset"><i>${icon('reset')}</i></button>
+  <span id="duoTime"></span><input type="range" min="0" value="0" id="duoSeek" aria-label="同步回看">
+  <select id="duoSpeed" aria-label="对照播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option></select>
+  <label><input id="autoSlow" type="checkbox" checked>关键慢放</label></div>
+  <div id="moments" class="tabs"></div>
+  <div class="key"><span>橙色 · 残血后撤</span><span>绿色 · 前压接替</span><span>青色 · 装填拉扯</span><span>黄色 · 袭矿</span><span>粉色 · 回防</span></div>
+  <p>点击关键时刻，自动切换到对应两代并同步慢放。拖动进度条可以逐帧核对。两边共享开局，先结束的一侧停在最后一帧。<a class="redtext" href="#battle">单屏指挥与手动操作 ↗</a></p>
+  <details><summary>如何读战场和结算？</summary><p>蓝方 9 辆灰熊对红方 7 辆犀牛，存活数包含袭矿和回防车辆。矿区在上方，横向岩脊阻断炮火。蓝方灰熊命中矿车后，矿车停止采矿并驶向精炼厂。红方按防守等级从现有车辆中调兵。净值计入坦克交换、实际停采时间与被毁矿车价值。坦克按游戏截图重绘，地形、矿车与时间为教学模拟。</p></details>`
+  for(const id of panelIds)$(id+'Field').getContext('2d').scale(1.4,1.4)
+  $('pairZone').value='1'
+  $('duoPlay').onclick=togglePair
+  $('duoReset').onclick=()=>{runBoth=false;tick=0;paintPair()}
+  $('duoSeek').oninput=e=>{tick=+e.target.value;runBoth=false;paintPair()}
+  $('leftGen').onchange=$('rightGen').onchange=()=>{runBoth=false;paintPair()}
+  $('pairSeed').onchange=$('pairZone').onchange=buildReels
+  document.addEventListener('keydown',e=>{
+    if(!$('compare').hidden&&e.code==='Space'&&!e.target.matches('input,select,button')){e.preventDefault();togglePair()}
+  })
+  requestAnimationFrame(pairLoop)
+}
+function togglePair(){
+  if(tick===limit)tick=0
+  if(!runBoth)document.querySelector('.pair').scrollIntoView({block:'start'})
+  runBoth=!runBoth;paintPair()
+}
+function buildReels(){
+  runBoth=false;tick=0;elapsed=0
+  const z=+$('pairZone').value
+  reels=stages.map((_,g)=>{
+    const k=g===3?bestIndex(model.returns[z]):0
+    const frames=[detachment(+$('pairSeed').value,k,z)]
+    while(!finished(frames.at(-1)))frames.push(advance(structuredClone(frames.at(-1)),g,model.q))
+    return frames
+  })
+  const moments=[
+    ['残血换位',0,1,f=>f.units.some(u=>u.hp&&u.back)],
+    ['装填拉扯',1,2,f=>f.units.some(u=>u.hp&&u.kiting)],
+    ['侧翼绕行',2,3,f=>f.units.some(u=>u.raid&&u.x>230)],
+    ['红方回防',2,3,f=>f.units.some(u=>u.guard)],
+    ['矿车中弹',2,3,f=>f.mine.hp<400],
+    ['矿车被毁',2,3,f=>!f.mine.hp]
+  ]
+  $('moments').replaceChildren()
+  for(const [label,l,r,pred] of moments){
+    const n=reels[r].findIndex(pred)
+    if(n<0)continue
+    const b=document.createElement('button')
+    b.className='outline';b.dataset.stage=r;b.dataset.tick=n;b.textContent=(n/10).toFixed(1)+'s　'+label
+    b.onclick=()=>{
+      $('leftGen').value=l;$('rightGen').value=r
+      tick=Math.max(0,n-5);elapsed=0;runBoth=true;$('autoSlow').checked=true
+      paintPair()
+      document.querySelector('.pair').scrollIntoView({block:'start'})
+    }
+    $('moments').append(b)
+    for(let i=Math.max(0,n-5);i<=n+7&&i<reels[r].length;i++)reels[r][i].slow=true
+  }
+  paintPair()
+}
+function slow(){return $('autoSlow').checked&&panelIds.some(id=>reels[+$(id+'Gen').value][tick]?.slow)}
+function paintPair(){
+  const gs=panelIds.map(id=>+$(id+'Gen').value)
+  limit=Math.max(...gs.map(g=>reels[g].length-1))
+  tick=Math.min(limit,tick)
+  if(tick===limit)runBoth=false
+  lastPaint=tick
+  for(const b of $('moments').children)b.classList.toggle('on',gs.includes(+b.dataset.stage)&&tick>=+b.dataset.tick-5&&tick<=+b.dataset.tick+7)
+  $('duoSeek').max=limit;$('duoSeek').value=tick
+  $('duoPlay').textContent=runBoth?'暂停':tick===limit?'重播':tick?'继续':'同步播放'
+  $('duoTime').textContent=(tick/10).toFixed(1)+'s'+(slow()&&runBoth?' · 慢放':'')
+  panelIds.forEach((id,i)=>{
+    const g=gs[i],frames=reels[g],f=frames[Math.min(tick,frames.length-1)],end=f===frames.at(-1)
+    const prior=c
+    c=$(id+'Field').getContext('2d')
+    draw(f,frames)
+    c=prior
+    const [a,b]=tally(f),living=f.units.filter(u=>u.hp)
+    $(id+'Score').innerHTML='<span class="bluetext">蓝 '+a+'</span>　<span class="redtext">红 '+b+'</span>'
+    const count=key=>living.filter(u=>u[key]).length
+    let call=g<2?stages[g]:orders[f.order?.action??decide(f,model.q).action]
+    let note=explanations[g]
+    if(f.n){
+      note='击毁 '+(7-b)+'　损失 '+(9-a)+'　净值 '+(trade(f)+income(f))
+      if(count('back'))call+=' · '+count('back')+' 辆后撤'
+      else if(count('kiting'))call+=' · '+count('kiting')+' 辆倒车'
+    }
+    if(g===3){
+      let k=f.units.filter(u=>u.raid).length
+      call='派出 '+k+' 辆 · '+(!f.mine.hp?'摧毁矿车':!count('raid')?'袭矿队全灭':f.mine.x>750?'矿车避险':count('guard')?'红方回防':'沿上路袭矿')
+      note='矿车 '+f.mine.hp+'/400　停采 '+(f.mine.stopped/10).toFixed(1)+'s　净值 '+(trade(f)+income(f))
+    }
+    $(id+'Call').textContent=end?'结束 · '+(f.n/10).toFixed(1)+'s　'+(a===b?'战平':a>b?'蓝方占优':'红方占优'):call
+    $(id+'Note').textContent=note
+  })
+}
+function pairLoop(t){
+  if(runBoth&&!$('compare').hidden){
+    elapsed+=Math.min(100,t-previous)*+$('duoSpeed').value*(slow()?.35:1)
+    while(elapsed>=100&&tick<limit){elapsed-=100;tick++}
+    if(lastPaint!==tick)paintPair()
+  }
+  previous=t;requestAnimationFrame(pairLoop)
+}

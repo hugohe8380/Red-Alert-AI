@@ -17,7 +17,7 @@ function icon(k){
   return '<svg viewBox="0 0 24 24" '+(fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"')+'><path d="'+paths[k]+'"/></svg>'
 }
 document.querySelectorAll('i[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
-const canvas=$('arena'),c=canvas.getContext('2d')
+const canvas=$('arena');let c=canvas.getContext('2d')
 c.scale(2,2)
 const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,color){
@@ -26,91 +26,27 @@ function oval(x,y,w,h,color){
 function line(a,b,color,width=2){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()
 }
-function tank(a,s){
-  let [hi,base,dark]=a.team?['#ff9573','#da3325','#7e1615']:['#8ad5ff','#186bf2','#0b3486']
-  c.save();c.translate(Math.round(a.x),Math.round(a.y))
-  if(!a.hp){
-    oval(3,2,28,16,'#35231775');c.rotate(a.id);box(-17,-11,35,22,'#292421');box(-10,-8,20,13,'#57473a')
-    for(let i=0;i<8;i++)box(Math.sin(i*4)*18,Math.cos(i*7)*12,6,4,i%3?'#171c1d':'#b74b18')
-    c.restore();return
-  }
-  oval(5,5,30,15,'#251f16aa')
-  if(selected.has(a.id)){
-    c.beginPath();c.ellipse(0,1,34,22,0,0,Math.PI*2);c.strokeStyle='#98ff6d';c.lineWidth=2.5;c.stroke()
-  }
-  // Each layer sits higher than the last in the projected horizontal plane.
-  function plate(z,angle,turret){
-    c.save();c.translate(0,z);c.scale(1,.72);c.rotate(angle)
-    const ink='#111921'
-    if(!turret){
-      box(-23,-17,46,38,ink)
-      for(let y of [-20,10]){
-        box(-24,y,48,11,ink);box(-22,y+1,44,7,'#464949')
-        for(let x=-21;x<23;x+=5){
-          box(x,y+1,2,6,'#222735');box(x,y+1,3,2,'#878984')
-        }
-        box(-24,y+8,48,3,ink)
-      }
-      function hull(points,paint){
-        c.fillStyle=paint;c.beginPath()
-        for(let [x,y] of points)c.lineTo(x,y)
-        c.closePath();c.fill()
-      }
-      hull([[-23,-13],[17,-13],[24,-6],[24,6],[17,13],[-23,13]],heavy?'#5d5646':'#696f72')
-      for(let y of [-16,10]){
-        box(-23,y,44,6,dark)
-        for(let x=-22;x<19;x+=9){box(x,y,8,4,base);box(x,y,8,1,hi)}
-      }
-      for(let x=-21;x<-10;x+=3)box(x,-8,2,16,'#24282a')
-      box(17,-9,4,18,'#999587')
-      for(let y of [-10,7])box(20,y,3,3,'#ffe29b')
-      if(heavy){box(-26,-11,5,22,ink);box(-25,-9,3,18,'#927855')}
-    }else{
-      const len=(heavy?46:39)-(s.n===a.fire?4:0)
-      box(5,-3,len-5,heavy?7:6,ink);box(10,-2,len-11,3,'#91948b');box(11,-2,len-14,1,'#f7eccd')
-      box(len-5,-4,6,8,ink);box(len-5,-3,5,3,'#9b9786')
-      if(heavy){
-        oval(-2,1,18,15,ink);oval(-2,-1,17,13,'#6f6752');oval(-2,-3,15,10,'#aaa28b')
-        for(let y of [-13,8]){box(-12,y,18,5,dark);box(-11,y,16,3,base)}
-        box(10,-6,9,11,'#4e493e');box(10,-6,9,3,'#c1b9a7')
-        box(-17,-8,5,16,base)
-      }else{
-        box(-16,-11,24,24,ink);box(-15,-10,22,19,'#646e72');box(-15,-10,21,4,'#bcc2bf')
-        box(-14,6,20,5,base);box(-12,-9,15,3,base)
-        box(6,-6,9,12,'#353b40');box(6,-5,8,5,'#b1b7b8')
-      }
-      oval(-4,-1,7,7,ink);oval(-4,-2,5.5,5.5,dark);oval(-4,-3,4,4,base)
-      box(-7,-6,5,2,hi)
-      if(a.fire===s.n){oval(49,0,14,8,'#ff8726cb');oval(45,0,8,5,'#fff5ab')}
-    }
-    c.restore()
-  }
-  const heavy=a.kind==='r'
-  c.save()
-  if(!heavy)c.scale(.87,.84)
-  plate(0,a.body,false);plate(heavy?-11:-8,a.angle,true)
-  c.restore()
-  box(-21,-33,42,6,'#0c181c');box(-20,-32,40*a.hp/tanks[a.kind].hp,4,a.hp>tanks[a.kind].hp/2?'#65e942':a.hp>tanks[a.kind].hp/4?'#ffcf35':'#ff4333')
-  if(vision&&a.back){c.fillStyle='white';c.font='bold 13px sans-serif';c.fillText('撤退',-14,-37)}
-  c.restore()
-}
 let model=frozen
 const gen=()=>Number($('generation').value)
 const zone=()=>Number($('zone').value)
 const sent=()=>gen()===3?bestIndex(model.returns[zone()]):0
 $('seed').innerHTML=Array.from({length:60},(_,i)=>'<option>'+(8000+i)+'</option>').join('')
 let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
-function draw(){
+function draw(sFrame=s,history=hist,markers=true){
+  const frame=sFrame;render(frame,history,markers)
+}
+function render(s,history,markers){
   c.clearRect(0,0,1000,560)
+  if(s.mine){ridge(s);harvester(s);if(markers)pathsOnField(s,history)}
   for(let a of s.units)if(a.hp){
-    if(vision&&s.units[a.target]?.hp){
-      c.setLineDash([6,4]);line(a,s.units[a.target],a.team?'#ff4328':'#0055ff',2);c.setLineDash([])
+    if(vision&&c.canvas===canvas&&(s.units[a.target]?.hp||s.mine&&a.target===16&&s.mine.hp)){
+      c.setLineDash([6,4]);line(a,s.units[a.target]||s.mine,a.team?'#ff4328':'#0055ff',2);c.setLineDash([])
     }
     if(a.order?.x)line(a,a.order,'#baff95')
   }
   for(let a of s.units.slice().sort((a,b)=>!!a.hp-!!b.hp||a.y-b.y))tank(a,s)
   for(let p of s.shots){
-    let b=s.units[p.target],k=(s.n-p.n)/(p.end-p.n)
+    let b=s.mine&&p.target===16?s.mine:s.units[p.target],k=(s.n-p.n)/(p.end-p.n)
     const pos=t=>({x:p.x+(b.x-p.x)*t,y:p.y+(b.y-p.y-5)*t})
     line(pos(Math.max(0,k-.14)),pos(k),'#ff941a',5);line(pos(Math.max(0,k-.1)),pos(k),'#fffabe',2)
   }
@@ -120,10 +56,11 @@ function draw(){
     for(let i=0;i<7;i++)oval(f.x+Math.cos(i)*size*t*1.55,f.y+Math.sin(i)*size*t-t*2,(8+t*.4)*size,(10+t*.4)*size,t<4?(i%2?'#ffe474':'#ff6a16'):'#413e39')
     c.restore()
   }
-  if(drag){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
+  if(s.mine&&markers)fieldLabels(s)
+  if(drag&&!s.mine){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
-const unit=id=>(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
+const unit=id=>s.mine&&id===16?"红方矿车":(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
 function update(){
   $('leftType').textContent=tanks[s.units[0].kind].name;$('rightType').textContent=tanks[s.units.at(-1).kind].name
   const [l,r]=tally(s),end=finished(s),max=hist.length-1
@@ -151,20 +88,20 @@ function update(){
     if(g===1)text+='<p>优先集火并分配炮弹。生命不超过 48% 且有健康队友掩护时，尝试后撤。</p>'
     if(g>=2){
       text+='<p>'+describe(cmd.key)+'</p>'+orders.map((v,i)=>'<div class="qrow '+(i===cmd.action?'bluetext':'')+'"><span>'+v+'</span><b>'+cmd.values[i].toFixed(1)+'</b></div>').join('')
-      text+='<small>每秒选最高 Q 值。只有残血车会后撤。</small>'
+      text+='<small>每秒选最高 Q 值。拉扯时利用装填间隔倒车。</small>'
     }
     if(g===3){
-      const raid=side(+$('seed').value,k,z)
-      text+='<p>正面 '+(9-k)+' 辆 · 袭矿 '+k+' 辆。只展示正面，侧翼按假设计分。</p>'
-      if(end)text+='<b>总净值 '+(trade(s)+raid.income-700*raid.losses)+'</b>'
-      $('reading').textContent=end?'正面净交换 '+trade(s)+'，侧翼阻断 '+raid.income+'，侧翼损失 '+raid.losses+' 辆。战场胜负只计正面。':'正面战斗结束后结算袭矿收益。矿区假设与本次派车依据见训练与验证。'
+      const raid=s.mine
+      text+='<p>开局正面 '+(9-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，停采 '+(raid.stopped/10).toFixed(1)+' 秒。</p>'
+      if(end)text+='<b>总净值 '+(trade(s)+income(s))+'</b>'
+      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，侧翼阻断 '+income(s)+'，袭矿车损失 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':'观察上方矿道。红方发现突袭后按防守等级抽调犀牛，矿车中弹会尝试返回精炼厂。'
     }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆灰熊减 700。'
     $('command').innerHTML=text
   }
   draw()
 }
 function reset(){
-  playing=false;s=gen()<0?formation(33,$("setup").value):detachment(+$("seed").value,sent());hist=[s];selected.clear();update()
+  playing=false;s=gen()<0?formation(33,$("setup").value):detachment(+$("seed").value,sent(),zone());hist=[s];selected.clear();update()
 }
 function toggle(){
   if(finished(s))reset()
