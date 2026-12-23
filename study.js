@@ -34,46 +34,14 @@ function wire(fn){
   const calc=()=>fn(...Array.from(sliders,e=>{ $(e.id+'Val').textContent=e.value;return +e.value }))
   sliders.forEach(e=>e.oninput=calc);calc()
 }
-const cases=[
- ['蜘蛛微操','蜘蛛该咬坦克还是绕后咬矿车？','近处坦克价值低，但拦截少。绕后路线更长，要同时考虑接近概率与断采收益。','矿区拦截率','%',45,['突袭坦克','绕后咬矿车'],x=>[.8*900-500,(1-x/100)*2400-500],'成功时分别造成 900、2400 损失，蜘蛛按 500 消耗。坦克路线成功率固定 80%，矿区成功率随拦截变化。','蜘蛛','坦克','矿车'],
- ['地堡吸火','地堡能替几辆坦克挡炮？','对手越依赖自动索敌，越值得临时前置地堡。对手能手动切换目标时，抢建的收益会下降。','敌方改锁坦克概率','%',30,['直接交火','部署地堡'],x=>[0,(1-x/100)*2*900-500],'以直接交火为零点。地堡成本 500，成功吸引火力能保住两辆价值 900 的坦克。','主力','敌军','地堡'],
- ['矿车吸火','矿车离开矿区值得吗？','把矿车开到前排能替主力争取输出时间。它同时也在停止创造收入。','矿车损毁概率','%',35,['继续采矿','矿车前置'],x=>[0,1800-400-x/100*2400],'成功保住两辆坦克收益 1800，停采损失 400。损毁额外损失 2400，按概率折算。','矿车','矿场','前线'],
- ['工程师偷家','什么时候能绕进敌方后院？','先看守军是否被正面牵制。暴露过早，工程师和护送兵力都可能白白损失。','后方被发现概率','%',35,['正面施压','侧翼潜入'],x=>[450,(1-x/100)*3200-800],'正面施压净收益设为 450。绕后耗费 800，得手造成 3200 资产损失。','工程师','前哨','基地'],
- ['分兵双线','多一条战线值多少？','分兵会削弱正面。对手处理第二条战线越慢，偷袭部队获得的无人干扰时间越长。','对手回防延迟','秒',8,['集中主力','分兵袭矿'],x=>[600,Math.min(2400,x*180)-650],'正面收益 600，分兵让正面少赚 650 的等价资源，侧翼每秒创造 180 的损失，上限 2400。', '主力','前线','矿区',20],
- ['出手时机','现在出手还是等援军？','双方兵力会随增援变化。观察现在与六秒后两个时间点，时间本身也是一个决策变量。','敌增援抵达','秒',10,['立即出手','等待六秒'],x=>[450-(x<=2?1350:0),1350-(x<=8?1800:0)],'交战耗时两秒。立刻交火预期赚 450，若敌增援赶上则少赚 1350。等己方六秒后增援，收益增至 1350，遭敌增援则扣 1800。','先头部队','交火点','会合点',15],
- ['不追穷寇','追击残兵，还是见好就收？','追击会让主力离开增援范围。敌方视野之外的不确定性，可能抵消眼前收益。','遭遇伏击概率','%',45,['追击残兵','收兵控矿'],x=>[1800-3600*x/100,550],'追击最多赚两辆坦克，伏击损失四辆。收兵守矿的预期收益固定为 550。','主力','残兵','矿区'],
- ['拉中与堵中','中路先铺矿场，还是先堵路？','拉中把生产和经济前移，堵中优先截断敌人路线。中矿需要足够持有时间才能摊平投资。','预计控制时间','秒',67,['拉中抢矿','堵中设防'],x=>[32*x-1400,12*x-300],'拉中按每秒 32 资源减 1400 前期投入。堵中按每秒阻止敌方获取 12 资源，减 300 成本。','基地','中矿','路口',120]
-]
-$('cases').innerHTML=intro(2,'战术档案','把高手的选择拆成两条路线。改变战场条件，找出 AI 改变主意的临界点。')+
-'<div id="caseTabs" class="tabs"></div><div id="caseBody"></div><p>图中路线仅用于解释选择。全部收益均为课堂假设，单位是等价资源，未从选手录像估计成功率。坦克集火与拉扯可在 <a class="redtext" href="#battle">战场实验 ↗</a> 实测。</p>'
-function diagram(labels,best){
-  return `<svg class="diagram" viewBox="0 0 530 260" role="img" aria-label="两种战术路径">
-  <defs><pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" fill="none" stroke="#364450"/></pattern></defs>
-  <path fill="url(#grid)" d="M0 0H530V260H0z"/><path d="M110 0L200 65 263 68 290 30 405 0M0 242L107 212 250 260" fill="#35453e"/>
-  ${[0,1].map((i)=>`<path d="${i?'M82 130 Q140 242 402 193l-17-8m17 8-13 14':'M82 130 235 62H402l-13-10m13 10-13 10'}" fill="none" stroke="${best===i?'#80efbc':'#8b98a4'}" stroke-width="${best===i?4:2}" stroke-dasharray="${best===i?'0':'6 6'}"/>`).join('')}
-  ${labels.map((name,i)=>`<g transform="translate(${i?440:73},${[130,62,193][i]})"><circle r="25" fill="${['#3265ab','#b34338','#8e732c'][i]}"/><path d="${paths.tank}" fill="white" transform="translate(-16 -16) scale(1.35)"/><text y="48" text-anchor="middle">${name}</text></g>`).join('')}</svg>`
-}
-function renderCase(i){
-  const [,title,copy,k,u,v,opts,score,math,a,b,d,max]=cases[i]
-  $('caseBody').innerHTML=`<div class="columns"><article class="card"><h2>${title}</h2><div id="route"></div><small>上路 · ${opts[0]}　　下路 · ${opts[1]}　　绿色为推荐路线</small></article>
-  <article class="card"><h2>你会怎么选？</h2><p>${copy}</p><div class="row">${range('risk',k,0,max||100,v,u)}</div><div id="pick" class="tabs"></div><div id="decision"></div><p>${math}</p></article></div>`
-  let pick=-1
-  $('pick').innerHTML=opts.map(x=>'<button class="outline">'+x+'</button>').join('')
-  function calc(x){
-    let vals=score(x).map(Math.round),best=vals[0]>=vals[1]?0:1,gap=vals[best]-vals[1-best]
-    $('route').innerHTML=diagram([a,b,d],gap?best:-1)
-    $('decision').innerHTML='<div class="note">'+(gap?'AI 建议'+opts[best]+'，多赚 '+gap:'两条路线等值')+(pick<0?'':pick===best||!gap?'。你的选择达到最高预期收益。':'。你可以调整上方参数，寻找反超点。')+'</div>'+opts.map((k,j)=>k+'　<b>'+vals[j]+'</b>').join('　')
-  }
-  Array.from($('pick').children).forEach((el,j)=>el.onclick=()=>{pick=j;Array.from($('pick').children).forEach(e=>e.classList.toggle('on',e===el));calc(+$('risk').value)})
-  wire(calc)
-}
-$('eco').innerHTML=intro(3,'经济沙盘','占一座油井、打掉一车矿、卖掉基地。把每一步换算成同一笔账。')+
+$('eco').innerHTML=intro(2,'经济沙盘','两辆灰熊离队后，正面平均多亏 790。估算一次袭矿，看看能不能补回这笔钱。')+
 `<div class="columns"><article class="card"><h2>08 · 先占节点，再谈打架</h2><p>把油井当作持续现金流和建筑支点。中立首占有一次性收入，但抢点、守点都要成本。拉中抢矿也需要判断能守多久。</p></article>
 <article class="card"><h2>月亮 3 · 打你的账本</h2><p>骚扰矿区会让对手停采、补车、分兵。打彩矿要看对手本来能采到多少，不能把整片矿的标价都算成战果。</p></article></div>
 <div class="tabs" id="ecoTabs"></div><article class="card" id="account"></article>
 <p>两种风格来自课程作业提供的战术笔记，作为可检验的假设。金额是示例参数，未按特定游戏版本校验。人物没有参与模型训练或背书。</p>`
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US')
 const accounts=[
+ ['两辆灰熊袭矿',[['对手停采时间',0,60,18,'秒'],['侧翼损失',0,2,0,'辆']],(t,n)=>[['对手少采',t*50],['灰熊损失',-700*n],['正面平均代价',-790]],'分兵比集中多赚的金额','假设对手每秒净采 50，两辆灰熊只干扰采矿。正面代价来自正文的 30 组配对模拟，实际每局不同。负数表示分兵更亏。'],
  ['抢中立油井',[['持有时间',0,15,5,'分钟'],['额外守点成本',0,3000,800,'元']],(t,c)=>[['首次占领',1000],['持续收入',Math.floor(t*60/6.67)*20],['工程师',-500],['守点',-c]],'净收益','每满 6.67 秒结算 20。这里按整次结算，所以五分钟的持续收入略低于按每分钟 180 估算的结果。建筑延伸和阻断对手收入另计。'],
  ['打矿车',[['车上矿物价值',0,2000,2000,'元'],['停工时间',0,90,30,'秒'],['额外防御',0,2000,500,'元']],(x,t,c)=>[['重建矿车',1400],['未交货物',x],['停工少采',50*t],['额外防御',c]],'对手资金缺口','假设每秒净采 50，停工只算下一趟起的损失。防御投入仍形成资产，资金缺口不能直接等同于永久损失。'],
  ['打彩矿',[['破坏宝石',0,100,40,'块'],['对手原可采到',0,100,75,'%'],['突袭成本',0,3000,900,'元']],(x,p,c)=>[['阻断预计收入',x*50*p/100],['己方代价',-c]],'相对经济收益','假设宝石每块 50 且不再生。对手原本就采不到的部分不计入收益。'],
@@ -87,7 +55,7 @@ function renderAccount(i){
     $('bill').innerHTML=bars(rows.map(([k,x])=>[k,Math.abs(x),money(x)]),Math.max(1,...rows.map(r=>Math.abs(r[1]))))+'<div class="note">'+result+'<strong class="big">'+money(rows.reduce((sum,r)=>sum+r[1],0))+'</strong></div>'
   })
 }
-$('learn').innerHTML=intro(4,'AI 训练','让一个从零开始的指挥官，在七回合内学会争中、分兵和选择决战时机。')+
+$('learn').innerHTML=intro(3,'战略学习扩展实验','让一个从零开始的指挥官，在七回合内学会争中、分兵和选择决战时机。')+
 `<article class="card"><h2>策略学习 · Q-Learning</h2>
 <p>蓝方在控点型与袭矿型对手之间交替练习。每回合读取局势，在六种行动中选一项。每个动作的 Q 值记录它在相似局面下可能带来的长期回报。</p>
 <div class="row"><label>中路每回合补给<select id="map"><option value="1">低 · 1</option><option value="2">中 · 2</option><option value="3">高 · 3</option></select></label>
@@ -126,12 +94,11 @@ $('train').onclick=()=>{
   },60)
 }
 function route(){
-  const id=['battle','cases','eco','learn'].find(k=>location.hash==='#'+k)||'battle'
+  const id=['battle','eco','learn'].find(k=>location.hash==='#'+k)||'battle'
   playing=false;$('screen').classList.remove('large');update()
   document.querySelectorAll('main section').forEach(e=>e.hidden=e.id!==id)
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+id))
-  if(id==='cases'&&!$('caseTabs').children.length)choose('caseTabs',cases.map(a=>a[0]),renderCase)
-  if(id==='eco'&&!$('ecoTabs').children.length)choose('ecoTabs',accounts.map(a=>a[0]),renderAccount)
+  if(id==='eco'&&!$('ecoTabs').children.length){choose('ecoTabs',accounts.map(a=>a[0]),renderAccount)}
   scrollTo(0,0)
 }
 window.onhashchange=route;route()
