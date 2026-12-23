@@ -79,3 +79,7 @@ h1{font-size:clamp(33px,4.27vw,62px)}.ladder,.chain{display:grid;grid-template-c
 @media(max-width:600px){.opening .fighead #chapter{font-size:12px}.opening .report{padding:9px 8px;gap:7px}.report button{font-size:12px;gap:7px}.report button:before{border-width:4px;border-left-width:6px;margin-right:-4px}.report strong{font-size:18px}}
 @media(max-width:355px){.report button:before{display:none}.opening .fighead{font-size:11px;letter-spacing:0}.opening .fighead #chapter{font-size:11px}}
 .report button+button strong{color:#90e5ce}
+
+.report .aggregate{font-size:13px;color:#bed1d2;line-height:1.5}
+.report .aggregate b{color:#fff;font:600 16px/1.5 Consolas,monospace;margin-left:6px;white-space:nowrap}
+@media(max-width:600px){.report .aggregate{font-size:11px}.report .aggregate b{font-size:13px;margin-left:2px}}

@@ -38,9 +38,9 @@ async function render(){
   const bg=createCanvas(W,H),g=bg.getContext('2d'),zoom=W/840
   g.drawImage(images[0],-80*zoom,-87.5*zoom,1000*zoom,560*zoom)
   const clips=[0,2].map((stage,j)=>{
-    const s=detachment(8037,0),frames=[structuredClone(s)]
+    const s=detachment(8011,0),frames=[structuredClone(s)]
     while(!finished(s)){advance(s,stage,frozen.q);frames.push(structuredClone(s))}
-    assert.deepEqual([s.n,...tally(s)],j?[137,4,0]:[148,0,4])
+    assert.deepEqual([s.n,...tally(s)],j?[138,4,0]:[179,0,0])
     return frames
   })
   function paint(j,index){
@@ -101,23 +101,23 @@ async function render(){
     }
     if(done){
       box(420,271,440,154,'#10252df5')
-      text(blue?'蓝方剩 4 辆':'蓝方全军覆没',640,315,32,'#fff','center')
-      text((7-red)+' ∶ '+(7-blue),640,376,54,accent,'center')
+      text(blue?'蓝方剩 '+blue+' 辆':'双方全灭 · 平局',640,315,32,'#fff','center')
+      text(blue===red?'1 ∶ 1':(7-red)+' ∶ '+(7-blue),640,376,54,accent,'center')
     }
   }
   paint(1,90)
-  fs.writeFileSync('battle-8037.jpg',canvas.toBuffer('image/jpeg',92))
+  fs.writeFileSync('battle-8011.jpg',canvas.toBuffer('image/jpeg',92))
   if(process.argv.includes('--poster'))return
-  const proc=spawn(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',W+'x'+H,'-r',String(FPS),'-i','pipe:0','-an','-vcodec','libx264','-threads','4','-crf','22','-preset','medium','-pix_fmt','yuv420p','-g','60','-force_key_frames','16','-movflags','+faststart','battle-8037.mp4'],{stdio:['pipe','inherit','inherit'],windowsHide:true})
+  const proc=spawn(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',W+'x'+H,'-r',String(FPS),'-i','pipe:0','-an','-vcodec','libx264','-threads','4','-crf','22','-preset','medium','-pix_fmt','yuv420p','-g','60','-force_key_frames','20','-movflags','+faststart','battle-8011.mp4'],{stdio:['pipe','inherit','inherit'],windowsHide:true})
   const closed=once(proc,'close')
   for(let j=0;j<2;j++){
-    for(let i=0;i<(j?15:16)*FPS;i++){
+    for(let i=0;i<(j?15:20)*FPS;i++){
       paint(j,i)
       if(!proc.stdin.write(Buffer.from(canvas.data())))await once(proc.stdin,'drain')
     }
   }
   proc.stdin.end()
   const [code]=await closed;assert.equal(code,0)
-  console.log('8037 / 31 seconds / 930 frames /',fs.statSync('battle-8037.mp4').size,'bytes')
+  console.log('8011 / 35 seconds / 1050 frames /',fs.statSync('battle-8011.mp4').size,'bytes')
 }
 render().catch(e=>{console.error(e);process.exitCode=1})

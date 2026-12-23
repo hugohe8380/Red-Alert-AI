@@ -92,6 +92,7 @@ function opening(seed){
     return tally(frame)
   })
 }
+assert.deepEqual(opening(8011),[[4,0],[3,0]])
 assert.deepEqual(opening(8001),[[3,0],[0,1]])
 assert.deepEqual(opening(8037),[[0,1],[3,0]])
 console.log('Verified the opening scenarios and frozen choices at 3 seconds.')
@@ -99,11 +100,13 @@ console.log('Verified the opening scenarios and frozen choices at 3 seconds.')
 
 {
   const rows=read('evaluation.csv').trim().split('\n').slice(1).map(line=>line.split(',').map(Number))
-  for(const [stage,example,total] of [[0,[3,7],[362,352]],[2,[7,3],[420,197]]]){
+  for(const [stage,example,total] of [[0,[7,7],[362,352]],[2,[7,3],[420,197]]]){
     const games=rows.filter(row=>row[1]===1&&row[2]===stage)
     assert.equal(games.length,60)
+    if(stage===0)assert.equal(games.filter(r=>r[9]===r[10]).length,4)
     const sum=group=>[10,9].map(i=>group.reduce((a,row)=>a+row[i],0))
-    assert.deepEqual(sum(games.filter(row=>row[0]===8037)),example)
+    assert.deepEqual(sum(games.filter(row=>row[0]===8011)),example)
     assert.deepEqual(sum(games),total)
+    assert.ok(read('index.html').includes((total[0]/total[1]).toFixed(2)+' ∶ 1'))
   }
 }
