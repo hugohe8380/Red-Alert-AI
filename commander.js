@@ -117,8 +117,8 @@ function decide(s,q,explore=0,random=null){
   return {key,action,values:[...row]}
 }
 function advance(s,stage,q,epsilon=0,random=null){
-  if(stage>=2&&stage!==4&&s.n%10===0)s.order=decide(s,q,epsilon,random)
-  return step(s,[stage===0?basic:stage===1?expert:stage===4?options[0]:options[s.order.action],basic])
+  if(stage===2&&s.n%10===0)s.order=decide(s,q,epsilon,random)
+  return step(s,[stage===0||stage===3?basic:stage===1?expert:stage===4?options[0]:options[s.order.action],basic])
 }
 function episode(seed,stage,k,q,z=1,epsilon=0,random=null,visits=null){
   const s=detachment(seed,k,z)
@@ -144,18 +144,25 @@ function learn(n=600,progress=()=>{}){
   const returns=zones.map(()=>[0,0,0])
   for(let i=0;i<60;i++){
     for(let k=0;k<3;k++)for(let z=0;z<3;z++){
-      const s=episode(3000+i,2,k,q,z)
+      const s=episode(3000+i,3,k,null,z)
       returns[z][k]+=losses(s).net
     }
     if(i%5===4)progress(n+(i+1)*9)
   }
   return {q,visits,returns:returns.map(row=>row.map(sum=>sum/60))}
 }
-const ledgerColumns='seed,zone,stage,sent,tank_trade,stopped_ticks,miner_destroyed,raiders_lost,net,blue_tanks_lost,red_tanks_lost,blue_tank_cost,red_tank_cost,miner_cost,evasion_ticks,rebuild_ticks,evasion_loss,rebuild_income_loss,blue_loss,red_loss'
-function ledgerRow(s,seed,z,stage,k){
+const ledgerColumns='seed,zone,stage,sent,tank_trade,stopped_ticks,miner_destroyed,raiders_lost,net,blue_tanks_lost,red_tanks_lost,blue_tank_cost,red_tank_cost,miner_cost,evasion_ticks,rebuild_ticks,evasion_loss,rebuild_income_loss,blue_loss,red_loss,mine_loss,concentrated_net,tank_trade_delta,raid_delta'
+// Only the raid experiment has a paired no-micro control.
+function raidEffect(s,base,terms=economy){
+  const l=losses(s,terms),mine=l.red-l.redTank
+  const baseline=trade(base),tanks=trade(s)-baseline
+  return {mine,baseline,tanks,delta:mine+tanks}
+}
+function ledgerRow(s,seed,z,stage,k,base){
+  const values=stage===3?Object.values(raidEffect(s,base)):['','','','']
   const l=losses(s)
   return [seed,z,stage,k,trade(s),l.fleeTicks+l.buildTicks,+!s.mine.hp,s.units.filter(u=>u.raid&&!u.hp).length,l.net,
-    l.blueCount,l.redCount,l.blueTank,l.redTank,l.rebuild,l.fleeTicks,l.buildTicks,l.flee,l.production,l.blue,l.red].join(',')
+    l.blueCount,l.redCount,l.blueTank,l.redTank,l.rebuild,l.fleeTicks,l.buildTicks,l.flee,l.production,l.blue,l.red,...values].join(',')
 }
 function evaluateModel(model){
   const lines=[ledgerColumns],total=[0,0,0,0,0],byZone=zones.map(()=>[0,0,0,0,0])
@@ -165,7 +172,7 @@ function evaluateModel(model){
       const k=stage===3?bestIndex(model.returns[z]):0
       const s=base[stage]||episode(seed,3,k,model.q,z)
       const net=losses(s).net
-      lines.push(ledgerRow(s,seed,z,stage,k))
+      lines.push(ledgerRow(s,seed,z,stage,k,base[0]))
       total[stage]+=net;byZone[z][stage]+=net
     }))
   }

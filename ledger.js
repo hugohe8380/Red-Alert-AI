@@ -42,7 +42,12 @@ function fillLedger(el,s){
 }
 
 // Draw into each replay's own frame so seeking or pausing keeps the same figure.
-function drawLossEdge(ctx,net){
+const signed=n=>(n>0?'+':n<0?'−':'')+credits(Math.abs(n))
+function benefitRow(effect){
+  return '<span>袭矿收益 <b>'+signed(effect.mine)+'</b></span><span>坦克交换变化 <b>'+signed(effect.tanks)+'</b></span>'+
+    '<strong class="'+(effect.delta<0?'redtext':'bluetext')+'">比集中 '+signed(effect.delta)+'</strong>'
+}
+function drawLossEdge(ctx,net,mine){
   const label=edge(net)
   const accent=net>0?'#8fc9ff':net<0?'#ff9e90':'#d9e1e9'
   const size=window.innerWidth<600?32:ctx.canvas.width===1400?25:20
@@ -60,7 +65,18 @@ function drawLossEdge(ctx,net){
   ctx.fillRect(21,15,4,height-16)
   ctx.fillStyle='#fff'
   ctx.fillText(label,32,8+height/2)
+  let description=label
+  if(mine!=null){
+    const benefit='袭矿收益 '+signed(mine)
+    const x=width+20
+    ctx.beginPath()
+    ctx.roundRect(x,7,Math.ceil(ctx.measureText(benefit).width)+24,height,7)
+    ctx.fillStyle='#242016ed';ctx.fill()
+    ctx.fillStyle='#ffe382'
+    ctx.fillText(benefit,x+12,8+height/2)
+    description+='，'+benefit
+  }
   ctx.restore()
   const canvas=ctx.canvas
-  if(canvas.getAttribute('aria-description')!==label)canvas.setAttribute('aria-description',label)
+  if(canvas.getAttribute('aria-description')!==description)canvas.setAttribute('aria-description',description)
 }

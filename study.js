@@ -34,7 +34,7 @@ function wire(fn){
   const calc=()=>fn(...Array.from(sliders,e=>{ $(e.id+'Val').textContent=e.value;return +e.value }))
   sliders.forEach(e=>e.oninput=calc);calc()
 }
-$('eco').innerHTML=intro(3,'经济沙盘','回到 8000 号开局。两辆犀牛袭矿，能补回正面少掉的火力吗？')+
+$('eco').innerHTML=intro(3,'经济沙盘','两边都只就近攻击。改变派车数，看看袭矿收益能否补回坦克交换上的损失。')+
 `<div class="columns"><article class="card"><h2>08 · 先占节点，再谈打架</h2><p>把油井当作持续现金流和建筑支点。中立首占有一次性收入，但抢点、守点都要成本。拉中抢矿也需要判断能守多久。</p></article>
 <article class="card"><h2>月亮 3 · 打你的账本</h2><p>骚扰矿区会让对手停采、补车、分兵。打彩矿要看对手本来能采到多少，不能把整片矿的标价都算成战果。</p></article></div>
 <div class="tabs" id="ecoTabs"></div><article class="card" id="account"></article>
@@ -52,13 +52,13 @@ function exploreLosses(){
   <div class="receiptHead"><h2>双方经济损失</h2><div class="filters">
   <label>开局 <select id="lossSeed">${$('seed').innerHTML}</select></label>
   <label>矿区 <select id="lossZone">${$('zone').innerHTML}</select></label>
-  <label>派车 <select id="lossK"><option value="0">集中</option><option value="1">派一辆</option><option value="2" selected>派两辆</option></select></label>
+  <label>派车 <select id="lossK"><option value="0">集中</option><option value="1" selected>派一辆</option><option value="2">派两辆</option></select></label>
   </div></div>
   <div class="receiptPlay">
     <div><div class="row">${range('buildTime','矿车重建',0,90,economy.build,'秒')}</div>
     <div class="row">${range('yieldRate','每秒采矿',0,100,economy.rate,'资金')}</div>
     <p id="timeCost"></p><button id="baseTerms" class="outline">恢复默认参数</button>
-    <a class="redtext" href="raids.csv" download>下载 540 场分兵账单 ↓</a></div>
+    <a class="redtext" href="raids.csv?v=11" download>下载 540 场分兵账单 ↓</a></div>
     <div><div id="lossBill" class="costgrid"></div><div class="note" id="verdict"></div></div>
   </div>
   <p>默认按单座战车工厂、资金充足、立即补车估算。参照<a href="https://www.cheatbook.de/wfiles/ccreda2time.htm">原版计时研究</a>和<a href="https://modenc.renegadeprojects.com/Game_Speed">游戏时钟</a>，56 个游戏秒 × 15 帧 ÷ 每模拟秒 40 帧 ≈ 21 秒。每秒采矿 50 是实验假设。未计排队、赶路、车载矿物和其他矿车替补。调节滑块只重算本页账单。</p>`
@@ -67,10 +67,10 @@ function exploreLosses(){
   function calculate(){
     const terms={...economy,build:+$('buildTime').value,rate:+$('yieldRate').value}
     $('buildTimeVal').textContent=terms.build;$('yieldRateVal').textContent=terms.rate
-    const l=losses(s,terms),delta=l.net-losses(base,terms).net
+    const l=losses(s,terms),effect=raidEffect(s,base,terms)
     $('lossBill').innerHTML=ledgerBody(s,l,terms)
     $('timeCost').textContent=l.rebuild?'矿车被毁，重建期间预计少采 '+credits(l.production)+'。计入避险后共停采 '+timeLabel(l.fleeTicks+l.buildTicks)+'。':'矿车存活，只按避险停采 '+timeLabel(l.fleeTicks)+' 计算。'
-    $('verdict').innerHTML='<strong>'+edge(l.net)+'</strong>　'+(delta?'蓝方净值比集中'+(delta>0?'高 ':'低 ')+credits(Math.abs(delta)):'与集中方案持平')
+    $('verdict').innerHTML='<div class="raidMath">'+benefitRow(effect)+'</div>'
   }
   function fight(){
     const seed=+$('lossSeed').value,z=+$('lossZone').value,k=+$('lossK').value
@@ -103,16 +103,16 @@ function route(){
   scrollTo(0,0)
 }
 compareInit();window.onhashchange=route;route()
-$('learn').innerHTML=intro(2,'训练与验证','双方各 7 辆犀牛。先让蓝方学进退，再冻结战术，比较不同分兵方案。测试时不再调整参数。')+
+$('learn').innerHTML=intro(2,'训练与验证','双方各 7 辆犀牛。第三代学进退。第四代单独研究分兵，正面只就近攻击。测试时不再调整参数。')+
 `<article class="card"><h2>在这台设备上复现实验</h2>
 <p>从空白 Q 表开始，跑 600 场战术训练。再用 60 个不同开局，在三档防守下各跑集中、派一辆和派两辆，共 540 场。最后用另外 60 个开局，比较四代和一条简单规则。</p>
 <div class="row"><button id="retrain" class="primary">重新训练并测试</button><span id="progress" role="status">当前使用随论文发布的模型</span></div>
 <progress id="bar" max="1140" value="0" hidden></progress></article>
 <article class="card"><h2>为什么第四代选择集中兵力</h2>
-<p>每档防守都跑三种方案。严防会提前抽调两辆犀牛，普通抽一辆，空虚不主动抽车。避险按每秒少采 50 计。击毁矿车后计入重建费 1,400 和重建 21 秒的收入损失 1,050。全部坦克损失均按造价计入。表内是训练方案的平均总净值，蓝色为最高值。</p>
+<p>三种方案都用第一代的就近攻击，关闭集火、分配火力、后撤和拉扯。严防会提前抽调两辆犀牛，普通抽一辆，空虚不主动抽车。避险按每秒少采 50 计。击毁矿车后计入重建费 1,400 和重建 21 秒的收入损失 1,050。全部坦克损失均按造价计入。表内是训练方案的平均总净值，蓝色为最高值。</p>
 <div id="payoff"></div></article>
-<article class="card"><h2>未参与训练的开局 · 场均净值</h2><p>数字越高越好。前三代与不退对照全员留在正面。第四代在三档都选择集中兵力，因此和第三代成绩相同。试派回放不计入自选成绩。</p>
-<div id="scores"></div><div class="row"><a href="#battle" class="outline" id="watch">查看第四代决策 ↗</a><a class="outline" href="evaluation.csv?v=9" download id="save">下载测试明细 ↓</a></div>
+<article class="card"><h2>未参与训练的开局 · 场均净值</h2><p>数字越高越好。前三代与不退对照全员留在正面。第四代在三档都选择集中兵力，因此和第一代成绩相同。试派回放不计入自选成绩。</p>
+<div id="scores"></div><div class="row"><a href="#battle" class="outline" id="watch">查看第四代决策 ↗</a><a class="outline" href="evaluation.csv?v=11" download id="save">下载测试明细 ↓</a></div>
 <details><summary>训练用到了哪些信息？</summary><p>每秒读取一次数量优劣、蓝方残血车数（0、1、至少 2）、正面是否有车装填还需超过 16 个计时单位，共 12 种状态。残血线是 192。每次可选推进集火、残血换位、装填拉扯。更新目标为本秒净交换变化加下个状态最大估值的 95%，终局只用实际变化。探索概率从 65% 逐渐降至约 10%。</p>
 <p>训练开局为 1000–1599，分兵比较为 3000–3059，最后测试为 8000–8059。每次都用相同种子，复跑用于核验结果。主战场与矿区共用一条时间线，单局最多 22 秒。</p></details></article>`
 function matrix(names,cols,data,highlight){
@@ -130,7 +130,7 @@ $('retrain').onclick=()=>{
   if(location.protocol==='file:'){status.textContent='请在已发布的网站上重新训练。离线仍可使用预训练模型。';return}
   btn.disabled=true;bar.hidden=false;bar.value=0
   status.textContent='正在创建空白 Q 表…'
-  const worker=new Worker('worker.js?v=9')
+  const worker=new Worker('worker.js?v=11')
   const finish=()=>{worker.terminate();btn.disabled=false;bar.hidden=true}
   worker.onerror=()=>{finish();status.textContent='训练未完成，原模型已保留。请刷新后再试。'}
   worker.onmessage=({data})=>{

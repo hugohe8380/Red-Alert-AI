@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict')
 const read=f=>require('node:fs').readFileSync(__dirname+'/'+f,'utf8').replaceAll('\r','')
-const {advance,detachment,finished,frozen,bestIndex,trade,losses,economy,evaluateModel}=new Function(
+const {advance,detachment,finished,frozen,bestIndex,trade,losses,raidEffect,economy,evaluateModel}=new Function(
   ['engine.js','commander.js','model.js'].map(read).join('\n')+
-  '\nreturn {advance,detachment,finished,frozen,bestIndex,trade,losses,economy,evaluateModel}')()
+  '\nreturn {advance,detachment,finished,frozen,bestIndex,trade,losses,raidEffect,economy,evaluateModel}')()
 function replay(g,z=1,k=bestIndex(frozen.returns[z])){
   const frames=[detachment(8000,g===3?k:0,z)]
   while(!finished(frames.at(-1))){
@@ -24,7 +24,7 @@ assert(second[44].units.some(a=>a.cover&&a.x>second[43].units[a.id].x))
 assert(third.some((s,t)=>s.units.some(a=>a.hp&&a.kiting&&a.cd>16&&a.fire<t&&a.x<third[t-1].units[a.id].x&&
   third.slice(t+1).some(f=>f.units[a.id].hp&&f.units[a.id].x>a.x+5&&f.units[a.id].fire>t))))
 assert.equal(third.findIndex(s=>s.units.some(a=>a.kiting)),31)
-assert.deepEqual(third,fourth)
+assert.deepEqual(first,fourth)
 assert(first[0].units.every(a=>a.kind==='r'&&a.hp===400))
 assert.deepEqual(first[0].counts,[7,7])
 const raid=replay(3,1,2)
@@ -35,19 +35,30 @@ assert(guard.team&&raid[141].units[guard.id].y<guard.y-50)
 assert.equal(raid.findIndex(s=>s.mine.hp<400),110)
 assert.equal(raid.findIndex(s=>!s.mine.hp),142)
 assert.equal(raid.at(-1).mine.stopped,32)
-assert.deepEqual([first,second,third,fourth].map(r=>losses(r.at(-1)).net),[900,3600,2700,2700])
+assert.deepEqual([first,second,third,fourth].map(r=>losses(r.at(-1)).net),[900,3600,2700,900])
 assert.deepEqual([0,1,2].map(z=>Math.max(...replay(3,z,2).map(f=>f.units.filter(u=>u.guard).length))),[2,1,0])
 const bill=losses(raid.at(-1))
-assert.deepEqual([bill.blue,bill.red,bill.net],[6300,7110,810])
-assert.deepEqual([bill.redTank,bill.rebuild,bill.flee,bill.production],[4500,1400,160,1050])
+assert.deepEqual([bill.blue,bill.red,bill.net],[6300,4410,-1890])
+assert.deepEqual([bill.redTank,bill.rebuild,bill.flee,bill.production],[1800,1400,160,1050])
 assert.equal(losses(raid[141]).production,0)
 assert.equal(losses(raid[142]).production,1050)
 assert.equal(losses(raid[142]).flee,bill.flee)
-assert.equal(losses(raid.at(-1),{...economy,build:0}).net,-240)
-assert.equal(losses(raid.at(-1),{...economy,rate:0}).net,-400)
-assert.equal(losses(replay(3,1,1).at(-1)).net,3665)
+assert.equal(losses(raid.at(-1),{...economy,build:0}).net,-2940)
+assert.equal(losses(raid.at(-1),{...economy,rate:0}).net,-3100)
+const one=replay(3,1,1)
+assert.equal(losses(one.at(-1)).net,1865)
+assert.deepEqual(raidEffect(one.at(-1),first.at(-1)),{mine:2765,baseline:900,tanks:-1800,delta:965})
+assert.equal(raidEffect(raid.at(-1),first.at(-1)).delta,-2790)
+for(const frame of [...one,...raid,...fourth]){
+  assert(!frame.order)
+  assert(!frame.units.some(u=>u.back||u.cover||u.kiting))
+}
 for(const line of read('raids.csv').trimEnd().split('\n').slice(1)){
-  const [seed,z,g,k,trade,ticks,dead,lost,net,bc,rc,bt,rt,cost,evade,build,e,p,blue,red]=line.split(',').map(Number)
+  const [seed,z,g,k,trade,ticks,dead,lost,net,bc,rc,bt,rt,cost,evade,build,e,p,blue,red,mine,base,change,delta]=line.split(',').map(Number)
+  assert.equal(mine,cost+e+p)
+  assert.equal(change,trade-base)
+  assert.equal(delta,net-base)
+  assert.equal(delta,mine+change)
   assert.equal(blue,bc*900)
   assert.equal(red,rc*900+dead*1400+(evade+dead*210)*5)
   assert.equal(ticks,evade+build)

@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实际体验 · 红警 AI 实验室 · Hugo</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head><body>
 <header><div class="wrap top">
 <a class="brand" href="./"><svg viewBox="0 0 54 40" width="49" fill="currentColor"><path d="M8 14h7l4-8h15l4 5h14v4H38l-1 4H5zM5 21h36l6 6-6 8H8L1 27z"/><path fill="white" d="M9 25h30l-2 5H11z"/><path d="M14 24h3v7h-3zm9 0h3v7h-3zm9 0h3v7h-3z"/></svg>← 研究正文</a>
@@ -34,7 +34,7 @@
 <option value="0">第 1 代 · 就近攻击</option><option value="1">第 2 代 · 残血换位</option><option value="2" selected>第 3 代 · 学习拉扯</option><option value="3">第 4 代 · 分兵决策</option><option value="-1">自定义策略 / 手动指挥</option></select>
 <div id="researchControls">
 <div class="row"><label>测试开局<select id="seed"></select></label></div>
-<label id="zoneLine" hidden>矿区防守<select id="zone"><option value="0">严防</option><option value="1" selected>普通</option><option value="2">空虚</option></select></label><label id="trialLine" hidden>第四代分兵<select id="dispatch"><option value="-1">AI 自选</option><option value="1">试派 1 辆</option><option value="2">试派 2 辆</option></select></label>
+<label id="zoneLine" hidden>矿区防守<select id="zone"><option value="0">严防</option><option value="1" selected>普通</option><option value="2">空虚</option></select></label><label id="trialLine" hidden>第四代分兵<select id="dispatch"><option value="-1">AI 自选</option><option value="1" selected>试派 1 辆</option><option value="2">试派 2 辆</option></select></label>
 <div id="command"></div><a class="redtext" href="#learn">查看训练与测试结果 ↗</a></div>
 <div id="custom" hidden><select id="setup" aria-label="实验编组"><option value="mirror">镜像 · 犀牛 7 对 7</option><option value="budget">同预算 · 灰熊 9 对犀牛 7</option><option value="number">同数量 · 灰熊 10 对犀牛 10</option><option value="rhino">镜像 · 犀牛 10 对 10</option><option value="grizzly">镜像 · 灰熊 10 对 10</option></select><div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
 <div class="config">
@@ -63,9 +63,9 @@
 </main>
 <footer class="wrap">Hugo　/　AI 游戏 · 策略学习研究 <span>以《红色警戒 2》为研究案例的原创简化模拟</span></footer>
 <dialog id="help"><button class="close" aria-label="关闭指南">×</button><h2>操作指南</h2>
-<p><b>01　观察 AI 对战</b><br>选指挥官代数和开局，再开始对战。第四代默认集中兵力。选择试派 1 辆或 2 辆，观察上路矿车和红方回防。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
+<p><b>01　观察 AI 对战</b><br>选指挥官代数和开局，再开始对战。第四代只研究分兵，正面就近攻击。默认试派一辆，切换 AI 自选或两辆，观察矿区收益和坦克战损。切换策略会重置战场。打开 AI 视野可看到目标连线与撤退提示。</p>
 <p><b>02　试着亲自指挥</b><br>先选「自定义策略 / 手动指挥」，再点「手动指挥」。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
 <p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
 </dialog>
-<script src="engine.js?v=9"></script><script src="commander.js?v=9"></script><script src="model.js?v=9"></script><script src="armor.js?v=9"></script><script src="vehicles.js?v=9"></script><script src="ledger.js?v=10"></script><script src="compare.js?v=10"></script><script src="battle.js?v=10"></script><script src="study.js?v=9"></script>
+<script src="engine.js?v=9"></script><script src="commander.js?v=11"></script><script src="model.js?v=11"></script><script src="armor.js?v=9"></script><script src="vehicles.js?v=9"></script><script src="ledger.js?v=11"></script><script src="compare.js?v=11"></script><script src="battle.js?v=11"></script><script src="study.js?v=11"></script>
 </body></html>

@@ -31,6 +31,7 @@ const gen=()=>Number($('generation').value)
 const zone=()=>Number($('zone').value)
 const sent=()=>gen()===3?(+$('dispatch').value<0?bestIndex(model.returns[zone()]):+$('dispatch').value):0
 $('seed').innerHTML=Array.from({length:60},(_,i)=>'<option>'+(8000+i)+'</option>').join('')
+let controlFrames=[]
 let hist=[detachment(8000,0)],s=hist[0],playing=false,manual=false,vision=false,selected=new Set(),drag=null,snd=false,ctx
 function draw(sFrame=s,history=hist,markers=true){
   const frame=sFrame;render(frame,history,markers)
@@ -57,7 +58,8 @@ function render(s,history,markers){
     c.restore()
   }
   if(s.mine&&markers)fieldLabels(s)
-  drawLossEdge(c,losses(s).net)
+  const l=losses(s)
+  drawLossEdge(c,l.net,s.units.some(u=>u.raid)?l.red-l.redTank:null)
   if(drag&&!s.mine){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
@@ -83,26 +85,30 @@ function update(){
   $('selected').textContent='已选 '+Array.from(selected).filter(id=>s.units[id]?.hp).length+' 辆'
   if(gen()>=0){
     const k=sent(),g=gen(),z=zone()
-    const cmd=s.order||decide(s,model.q)
-    const label=g<2?stages[g]:orders[cmd.action]
+    const cmd=g===2?(s.order||decide(s,model.q)):null
+    const label=cmd?orders[cmd.action]:stages[g]
     let text='<h3>蓝方 · '+label+'</h3>'
     if(g===0)text+='<p>各车瞄准最近的敌车，观察多少炮弹打在同一辆残血车上。</p>'
     if(g===1)text+='<p>优先集火并分配炮弹。生命不超过 48% 且有健康队友掩护时，尝试后撤。</p>'
-    if(g>=2){
+    if(g===2){
       text+='<p>'+describe(cmd.key)+'</p>'+orders.map((v,i)=>'<div class="qrow '+(i===cmd.action?'bluetext':'')+'"><span>'+v+'</span><b>'+cmd.values[i].toFixed(1)+'</b></div>').join('')
       text+='<small>每秒选最高 Q 值。拉扯时利用装填间隔倒车。</small>'
     }
     if(g===3){
-      const raid=s.mine
-      text+='<b>'+(k?'试派 '+k+' 辆 · AI 建议集中':'AI 自选 · 全队集中')+'</b>'
-      text+='<p>开局正面 '+(7-k)+' 辆 · 袭矿 '+k+' 辆。矿车生命 '+raid.hp+'，避险 '+timeLabel(bill.fleeTicks)+'。</p>'
-      $('reading').textContent=end?'坦克净交换 '+trade(s)+'，矿区损失 '+credits(bill.red-bill.redTank)+'。蓝方损失已含袭矿车 '+s.units.filter(u=>u.raid&&!u.hp).length+' 辆。':k?'观察上方矿道。矿车中弹会尝试返回精炼厂。':'本档训练中，全队集中平均净值最高。切换到试派，观察正面损失能否被袭矿收入抵消。'
+      const raid=s.mine,auto=+$('dispatch').value<0
+      const control=controlFrames[end?controlFrames.length-1:Math.min(s.n,controlFrames.length-1)]
+      const effect=raidEffect(s,control)
+      text+='<b>'+(auto?'AI 自选':'手动试派')+' · 正面 '+(7-k)+' 辆，袭矿 '+k+' 辆</b>'
+      text+='<p>正面只打最近的敌车。矿车生命 '+raid.hp+'，避险 '+timeLabel(bill.fleeTicks)+'。</p>'
+      text+='<div class="raidMath">'+benefitRow(effect)+'</div>'
+      $('reading').textContent='对照组用相同开局，7 辆全部就近攻击。袭矿收益含补车费和少采收入。坦克交换变化已扣除袭矿车损失。'+(end?'终局按两场各自的最终账单比较。':'')
     }else if(!s.n)$('reading').textContent='同一开局下比较各代净交换。正面每击毁一辆犀牛加 900，每损失一辆犀牛减 900。'
     $('command').innerHTML=text
   }
   draw()
 }
 function reset(){
+  controlFrames=gen()===3?makeReel(+$('seed').value,0,0,zone()):[]
   playing=false;s=gen()<0?formation(33,$("setup").value):detachment(+$("seed").value,sent(),zone());hist=[s];selected.clear();update()
 }
 function toggle(){
