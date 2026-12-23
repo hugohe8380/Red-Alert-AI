@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>红警 2｜同样的坦克，高手和菜鸟的战损比为什么差这么多？｜Hugo 的研究笔记</title>
 <meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
-<link rel="stylesheet" href="paper.css?v=15">
+<link rel="stylesheet" href="paper.css?v=16">
 </head>
 <body>
 <header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
@@ -19,11 +19,14 @@
 <a class="read" href="#start">从交火的第 3 秒看起 <strong>↓</strong></a>
 </div>
 <figure class="opening">
-<div class="fighead"><b>模拟战场　 /　 开局 8037</b><span>00:03.0</span></div>
-<div class="battle-still"><canvas id="moment" width="1280" height="720" role="img" aria-label="模拟对局第 3 秒，双方各有七辆坦克。黄圈中的蓝方坦克剩余生命 220，正在装填。"></canvas><span class="callout"><output>220 / 400</output>　装填中</span></div>
+<div class="fighead"><b>对局回放　 /　 开局 8037</b><span id="chapter">01 / 02　就近攻击</span></div>
+<video id="replay" src="battle-8037.mp4" width="1280" height="720" controls muted playsinline loop preload="metadata" poster="battle-8037.jpg" aria-label="开局 8037 的两段模拟对局，先就近攻击，再学习进退" aria-describedby="report-note">
+<a href="battle-8037.mp4">观看 MP4 对局回放</a>
+</video>
 <figcaption class="report">
-<div><span>就近攻击</span><strong>3 ∶ 7</strong></div><div><span>学习进退</span><strong>7 ∶ 3</strong></div>
-<small>同一开局的两次模拟　·　蓝方击毁数 ∶ 蓝方损失数</small>
+<button type="button" data-start="0" aria-controls="replay" aria-label="播放就近攻击片段，击毁 3 辆，损失 7 辆" aria-pressed="true"><span>就近攻击</span><strong>3 ∶ 7</strong></button>
+<button type="button" data-start="16" aria-controls="replay" aria-label="播放学习进退片段，击毁 7 辆，损失 3 辆" aria-pressed="false"><span>学习进退</span><strong>7 ∶ 3</strong></button>
+<small id="report-note">点击切换片段　·　蓝方击毁数 ∶ 蓝方损失数</small>
 </figcaption>
 </figure>
 </div>
@@ -35,7 +38,7 @@
 <p>看高手打红警，最让我好奇的是，明明大家的坦克一样贵，打完一仗，他手里怎么还能剩下这么多车？我用模拟器重放了同一个开局，固定双方的车型、数量、位置和红方的打法，只换蓝方的指挥方式。</p>
 <p>让每辆坦克各打离自己最近的目标，蓝方击毁 3 辆，损失 7 辆。换成会集火、能选择进退时机的指挥程序，蓝方击毁 7 辆，只损失 3 辆。<b>这里的战损比按“击毁敌车数 ∶ 损失己方车数”来读。</b>这两份战报来自程序模拟，高手和菜鸟的差距是我想研究的现象。</p>
 <h3>如果只改一秒的命令呢？</h3>
-<p>两套指挥程序整场都在做不同的选择，光看结果，很难说是哪一步起了作用。看看开头黄圈里的车。第 3 秒，它还在装填。留在前线，下一炮可能更快打出去。趁装填往后退，又可能让对方一时够不着它。这种利用装填空当调整距离的操作，玩家叫它“拉扯”。</p>
+<p>两套指挥程序整场都在做不同的选择，光看结果，很难说是哪一步起了作用。切到视频的「学习进退」片段，看看第 3 秒黄圈里的坦克。它刚开过炮，正在装填。留在前线，下一炮可能更快打出去。趁装填往后退，又可能让对方一时够不着它。这种利用装填空当调整距离的操作，玩家叫它“拉扯”。</p>
 <p>我把这一刻保存下来，试了两条命令。一遍继续推进集火，一遍让装填中的前排后撤。从第 4 秒起，两遍都恢复推进集火。在 8037 号开局，退这一下让蓝方反败为胜。换到 8001 号开局，前排有辆车只剩三成血，看起来更该退，结果恰好相反。</p>
 <figure class="outcome">
 <table><thead><tr><th>第 3 秒的命令</th><th>开局 8037</th><th>开局 8001</th></tr></thead>
@@ -171,12 +174,7 @@
 <a href="https://github.com/hugohe8380/Red-Alert-AI">实验代码、字段解释和复现步骤 ↗</a></section>
 </article></div></main>
 <footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>
-<script src="engine.js?v=9"></script>
-<script src="commander.js?v=13"></script>
-<script src="model.js?v=11"></script>
-<script src="armor.js?v=9"></script>
-<script src="vehicles.js?v=9"></script>
-<script src="moment.js?v=15"></script>
+<script src="moment.js?v=16"></script>
 <script src="learning.js?v=12"></script>
 <script src="paper.js?v=13"></script>
 </body></html>

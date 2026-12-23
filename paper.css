@@ -51,11 +51,6 @@ h1{font-size:clamp(33px,4.27vw,62px)}.ladder,.chain{display:grid;grid-template-c
 .opening .fighead,.opening figcaption{padding:13px 18px}
 .opening .fighead span{color:#ffdc87;font:bold 16px Consolas,monospace}
 .opening figcaption{color:#d4dfdb;font:13px/1.7 "Microsoft YaHei",sans-serif;letter-spacing:0}
-.battle-still{position:relative;background:#8a8157 url('field.png') center 80% / 156.25% 155.5556% no-repeat;container-type:inline-size}
-#moment{width:100%;display:block}
-.callout{position:absolute;left:36%;top:62%;transform:translateY(-50%);background:#172426f2;color:#fff;white-space:nowrap;padding:.38em .72em;border:1px solid #fee888;line-height:1.5;font-size:clamp(11px,2.35cqw,16px);font-weight:bold}
-.callout output{color:#ffea82;font-family:Consolas,monospace}
-.callout:before{content:"";position:absolute;right:100%;top:50%;height:2px;background:#fee888;width:4.4cqw}
 .outcome table{margin-bottom:8px}.outcome tbody th{background:transparent;color:var(--ink);font-weight:500}
 .outcome td{font-weight:700}.outcome .blue-win{color:#255b7c}.outcome .red-win{color:#ad4728}
 .outcome figcaption{color:#59666b;letter-spacing:0;font:14px/1.7 "Microsoft YaHei",sans-serif}
@@ -63,15 +58,24 @@ h1{font-size:clamp(33px,4.27vw,62px)}.ladder,.chain{display:grid;grid-template-c
 #strategy .plate svg{margin:10px auto;max-width:620px}
 @media(max-width:1000px){.lead{gap:3%}nav{gap:15px}.opening figcaption{font-size:12px}}
 @media(max-width:800px){.opening{margin-top:26px}.opening .fighead,.opening figcaption{padding:10px 12px}.opening .fighead span{font-size:14px}.intro .read{margin-top:4px}.opening .fighead{font-size:12px}.outcome figcaption{font-size:12px}#strategy .plate{margin-bottom:28px}.eyebrow{letter-spacing:.5px}}
-@media(max-width:375px){.callout{font-size:10px}.outcome td,.outcome th{padding-inline:2px;font-size:12px}}
+@media(max-width:375px){.outcome td,.outcome th{padding-inline:2px;font-size:12px}}
 
 .intro p{text-wrap:pretty}
 .intro h1{font-size:clamp(28px,3.61vw,51px);line-height:1.31;margin:18px 0;letter-spacing:-.055em}
 .intro .game-title{display:block;font:bold .66em/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.02em;margin:0 0 10px}
 .opening .report{display:grid;grid-template-columns:1fr 1fr;gap:7px 0;text-align:center}
-.report div{display:flex;align-items:center;justify-content:center;gap:14px;color:#eff4f3;font-size:15px}
-.report div+div{border-left:1px solid #456069}
 .report strong{font:bold 26px/1.2 Consolas,monospace;color:#ffba97;white-space:nowrap}
-.report div+div strong{color:#90e5ce}
 .report small{grid-column:1/-1;color:#cadad9;font-size:12px;line-height:1.6}
-@media(max-width:800px){.intro h1{font-size:clamp(24px,8.65vw,47px)}.intro .game-title{font-size:.74em}.report div{gap:8px;font-size:13px}.report strong{font-size:20px}.report small{font-size:11px}}
+@media(max-width:800px){.intro h1{font-size:clamp(24px,8.65vw,47px)}.intro .game-title{font-size:.74em}.report strong{font-size:20px}.report small{font-size:11px}}
+#replay{width:100%;height:auto;aspect-ratio:16/9;display:block;background:#142a32}
+.opening .fighead #chapter{font:600 14px/1.5 "Microsoft YaHei",sans-serif;letter-spacing:0}
+.opening .report{gap:8px 10px;padding:11px 14px}
+.report button{display:flex;align-items:center;justify-content:center;gap:14px;cursor:pointer;font:inherit;font-weight:bold;color:#edf3f1;border:1px solid #486068;background:transparent;padding:7px 2px;border-radius:3px;transition:background .15s}
+.report button:before{content:"";width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;margin-right:-6px}
+.report button[aria-pressed="true"]{background:#29454b;border-color:#94adb1}
+.report button:hover{background:#375960}
+.report button:focus-visible{outline:2px solid #ffdc87;outline-offset:2px}
+.report a{grid-column:1/-1}
+@media(max-width:600px){.opening .fighead #chapter{font-size:12px}.opening .report{padding:9px 8px;gap:7px}.report button{font-size:12px;gap:7px}.report button:before{border-width:4px;border-left-width:6px;margin-right:-4px}.report strong{font-size:18px}}
+@media(max-width:355px){.report button:before{display:none}.opening .fighead{font-size:11px;letter-spacing:0}.opening .fighead #chapter{font-size:11px}}
+.report button+button strong{color:#90e5ce}

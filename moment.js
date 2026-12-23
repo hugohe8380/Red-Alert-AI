@@ -1,31 +1,20 @@
-// Share the replay's map coordinates and models. Show a single frame before the next order.
-const canvas=document.getElementById('moment'),c=canvas.getContext('2d')
-const vision=true,selected=new Set()
-function oval(x,y,w,h,color){
-  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
+const replay=document.getElementById('replay')
+const chapters=[...document.querySelectorAll('.report button')]
+const label=document.getElementById('chapter')
+function syncChapter(){
+  const index=replay.currentTime>=Number(chapters[1].dataset.start)?1:0
+  chapters.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+  label.textContent=index?'02 / 02　学习进退':'01 / 02　就近攻击'
 }
-function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-function line(a,b,color,width=2){
-  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()
+for(const event of ['timeupdate','seeking','loadedmetadata'])replay.addEventListener(event,syncChapter)
+for(const chapter of chapters)chapter.addEventListener('click',()=>{
+  replay.currentTime=Number(chapter.dataset.start)
+  replay.play().catch(()=>{})
+})
+replay.addEventListener('error',()=>{
+  label.textContent='暂时无法播放'
+  document.querySelector('.report').innerHTML='<a href="lab.html#compare">进入模拟战场查看对局 ↗</a>'
+})
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData){
+  replay.play().catch(()=>{})
 }
-function drawMoment(){
-  const s=detachment(8037,0)
-  while(s.n<30)advance(s,2,frozen.q)
-  c.save()
-  c.scale(2,2);c.translate(-180,-160)
-  const focus=s.units[2]
-  c.beginPath();c.ellipse(focus.x,focus.y-4,35,23,0,0,2*Math.PI)
-  c.lineWidth=5;c.strokeStyle='#473210ad';c.stroke()
-  c.lineWidth=3;c.strokeStyle='#ffed71';c.stroke()
-  for(const u of s.units.slice().sort((a,b)=>a.y-b.y))tank(u,s)
-  for(const shot of s.shots){
-    const target=s.units[shot.target],t=(s.n-shot.n)/(shot.end-shot.n)
-    const pos=k=>({x:shot.x+(target.x-shot.x)*k,y:shot.y+(target.y-5-shot.y)*k})
-    line(pos(t-.14),pos(t),'#ff8e11',5)
-    line(pos(t-.1),pos(t),'#fff7c6',2)
-  }
-  c.restore()
-  const health=document.querySelector('.opening output')
-  health.textContent=focus.hp+' / '+tanks[focus.kind].hp
-}
-armor.ready.then(drawMoment)
