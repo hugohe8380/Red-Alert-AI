@@ -58,23 +58,36 @@ function render(s,history,markers){
     c.restore()
   }
   if(s.mine&&markers)fieldLabels(s)
-  const l=losses(s)
-  drawLossEdge(c,l.net,s.units.some(u=>u.raid)?l.red-l.redTank:null)
+  // The single-screen result panel takes over at the final frame.
+  if(c.canvas!==canvas||!finished(s)){
+    const l=losses(s)
+    drawLossEdge(c,l.net,raidIncome(s,l))
+  }
   if(drag&&!s.mine){box(drag.x,drag.y,drag.w,drag.h,'#aaff822e');c.strokeStyle='#bcff88';c.strokeRect(drag.x,drag.y,drag.w,drag.h)}
 }
 const tm=n=>'0'+Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')
 const unit=id=>s.mine&&id===s.mine.id?"红方矿车":(id<s.counts[0]?'蓝':'红')+String((id<s.counts[0]?id:id-s.counts[0])+1).padStart(2,'0')
+const raidIncome=(frame,bill)=>frame.units.some(u=>u.raid)?bill.red-bill.redTank:null
 function update(){
   $('leftType').textContent=tanks[s.units[0].kind].name;$('rightType').textContent=tanks[s.units.at(-1).kind].name
   const [l,r]=tally(s),end=finished(s),max=hist.length-1
   $('bl').textContent=l;$('rd').textContent=r;$('clock').textContent=tm(s.n)
-  $('outcome').hidden=!end;$('outcome').textContent=l===r?'战平':(l>r?'蓝方':'红方')+'获胜　'+l+' : '+r
   $('status').textContent=end?'已结束':playing?'交战中':s.n?'已暂停':'等待开战'
   $('seek').max=max||1;$('seek').value=s.n;$('seek').style.setProperty('--progress',s.n/(max||1)*100+'%')
   $('play').innerHTML='<i>'+icon(playing?'pause':'play')+'</i>'
   $('start').innerHTML=$('play').innerHTML+(playing?'暂停对战':end?'再战一局':s.n?'继续对战':'开始对战')
   $('stats').innerHTML=[['蓝方击毁',s.counts[1]-r],['蓝方损失',s.counts[0]-l],['坦克净交换',(s.counts[1]-r)*tanks[s.units.at(-1).kind].cost-(s.counts[0]-l)*tanks[s.units[0].kind].cost],['溢出伤害',s.waste[0]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
   const bill=fillLedger($('singleLoss'),s)
+  $('outcome').hidden=!end
+  if(end){
+    canvas.removeAttribute('aria-description')
+    const mine=raidIncome(s,bill)
+    $('finalScore').textContent=l===r?'战平':(l>r?'蓝方':'红方')+'获胜　'+l+' : '+r
+    $('finalEdge').textContent=edge(bill.net)
+    $('finalEdge').style.borderColor=bill.net>0?'var(--blue)':bill.net<0?'var(--red)':'var(--muted)'
+    $('finalMine').hidden=mine===null
+    $('finalMine').textContent=mine===null?'':'袭矿收益 '+signed(mine)
+  }
   const retreat=s.units.slice(0,s.counts[0]).filter(u=>u.hp&&u.back)
   $('reading').textContent=s.n?'蓝方累计选定或更换目标 '+s.commands[0]+' 次，红方 '+s.commands[1]+' 次。溢出伤害为超过目标剩余生命的伤害。':manual?'先选中蓝方坦克，试试让它们集火同一辆红方坦克。':'尝试关闭火力分配，观察蓝方有多少伤害浪费在已经被摧毁的目标上。'
   let log=s.events.slice(0,3).map(([n,b,a])=>'<div><code>'+tm(n)+'.'+n%10+'</code>'+unit(a)+' 击毁了 '+unit(b)+'</div>').join('')
@@ -145,6 +158,10 @@ function mode(hand){
   battleTitle.textContent=hand?'这次，你指挥蓝方':defaultTitle
   battleHint.textContent=hand?'点选或框选蓝方坦克，点空地移动，点红方集火。可以先下令，再按 ▶ 开战。':defaultHint
   manual=hand
+  if(!hand && gen()<0){
+    battleTitle.textContent='自定义对战'
+    battleHint.textContent='在指挥面板选择双方编组和策略。切换编组会重置战场。'
+  }
   $('hand').hidden=!hand;$('mode').textContent=hand?'玩家接管':'自定义'
   $('auto').classList.toggle('on',!hand);$('manual').classList.toggle('on',hand)
   document.querySelectorAll('.config label').forEach(l=>l.hidden=hand)

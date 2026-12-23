@@ -5,6 +5,8 @@ const engine=fs.readFileSync(__dirname+'/engine.js','utf8')
 let rows=['setup,policy,seed,blue_left,red_left,blue_waste,red_waste,ticks,net_trade']
 vm.runInNewContext(engine+`
 assert.equal(tanks.g.cost*9,tanks.r.cost*7)
+assert.equal(setups.number.join(','),'g,r,11,7')
+assert.ok(formation(33,'number').units.every(u=>u.y>=100&&u.y<=463))
 for(const [setup,config] of Object.entries(setups)){
  for (const [tag,p] of Object.entries({basic,focus:{...basic,focus:true},noSplit:{...expert,split:false},expert})){
   let wins=0,loss=0,net=0,waste=0

@@ -22,7 +22,7 @@ Hugo 的 AI 游戏课程研究。打开 index.html 即可离线阅读。研究�
 
 ## results.csv
 
-- setup 为 budget（9 灰熊对 7 犀牛）、number（10 灰熊对 10 犀牛）、rhino（10 犀牛镜像）、grizzly（10 灰熊镜像）。
+- setup 为 budget（9 灰熊对 7 犀牛）、number（11 灰熊对 7 犀牛）、rhino（10 犀牛镜像）、grizzly（10 灰熊镜像）。
 - policy 为蓝方的 basic（仅就近）、focus（仅集火）、noSplit（集火及撤退）、expert（三项全开）。红方固定 basic。
 - seed 为 33–62，决定初始位置。blue_left 和 red_left 为剩余车辆，blue_waste 和 red_waste 为伤害溢出，ticks 为模拟步数，net_trade 为击毁红方总价减蓝方损失总价。
 

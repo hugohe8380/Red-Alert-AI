@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实际体验 · 红警 AI 实验室 · Hugo</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=22">
 <link rel="icon" href="crest.svg?v=20" type="image/svg+xml">
 <link rel="stylesheet" href="command.css?v=20">
 </head><body class="lab-view">
@@ -20,7 +20,10 @@
 <div class="field">
 <canvas id="arena" width="2000" height="1120" aria-label="松岭战场，蓝方在左，红方在右"></canvas>
 <div class="hud"><span class="blue"><i data-i="tank"></i><span id="leftType"></span></span><b id="bl">10</b><time id="clock">00:00</time><b id="rd">10</b><span class="red"><span id="rightType"></span><i data-i="tank"></i></span></div>
-<div id="outcome" hidden></div>
+<div id="outcome" role="status" hidden>
+  <div id="finalScore"></div>
+  <div class="finalCosts"><span id="finalEdge"></span><span id="finalMine" hidden></span></div>
+</div>
 <div class="location"><i data-i="pin"></i>松岭矿区</div>
 <button id="vision" title="切换 AI 目标连线"><i data-i="eye"></i>AI 视野</button>
 </div>
@@ -38,7 +41,7 @@
 <div class="row"><label>测试开局<select id="seed"></select></label></div>
 <label id="zoneLine" hidden>矿区防守<select id="zone"><option value="0">严防</option><option value="1" selected>普通</option><option value="2">空虚</option></select></label><label id="trialLine" hidden>第四代分兵<select id="dispatch"><option value="-1">AI 自选</option><option value="1" selected>试派 1 辆</option><option value="2">试派 2 辆</option></select></label>
 <div id="command"></div><a class="redtext" href="#learn">查看训练与测试结果 ↗</a></div>
-<div id="custom" hidden><select id="setup" aria-label="实验编组"><option value="mirror">镜像 · 犀牛 7 对 7</option><option value="budget">同预算 · 灰熊 9 对犀牛 7</option><option value="number">同数量 · 灰熊 10 对犀牛 10</option><option value="rhino">镜像 · 犀牛 10 对 10</option><option value="grizzly">镜像 · 灰熊 10 对 10</option></select><div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
+<div id="custom" hidden><select id="setup" aria-label="实验编组"><option value="mirror">镜像 · 犀牛 7 对 7</option><option value="budget">同预算 · 灰熊 9 对犀牛 7</option><option value="number">混编 · 灰熊 11 对犀牛 7</option><option value="rhino">镜像 · 犀牛 10 对 10</option><option value="grizzly">镜像 · 灰熊 10 对 10</option></select><div class="segment"><button class="on" id="auto">AI 对战</button><button id="manual">手动指挥</button></div>
 <div class="config">
 <h3><em></em>蓝方策略 <small id="mode">自定义</small></h3>
 <label><i data-i="target"></i>优先集火<input class="switch" id="focus" type="checkbox" checked></label>
@@ -69,5 +72,5 @@
 <p><b>02　试着亲自指挥</b><br>先选「自定义策略 / 手动指挥」，再点「手动指挥」。点击、拖框或按 A 选车，再点地面移动或点敌车集火。也可以暂停后下令。移动途中仍会自动射击，抵达后恢复自动迎敌。</p>
 <p><b>03　复盘交火</b><br>空格暂停或继续，拖动进度条回看已发生的战斗。回看时重新下令会改写后续战局。点击重置可复用同一开局。</p>
 </dialog>
-<script src="engine.js?v=9"></script><script src="commander.js?v=11"></script><script src="model.js?v=11"></script><script src="armor.js?v=9"></script><script src="vehicles.js?v=9"></script><script src="ledger.js?v=11"></script><script src="compare.js?v=11"></script><script src="battle.js?v=21"></script><script src="study.js?v=11"></script>
+<script src="engine.js?v=22"></script><script src="commander.js?v=11"></script><script src="model.js?v=11"></script><script src="armor.js?v=9"></script><script src="vehicles.js?v=9"></script><script src="ledger.js?v=11"></script><script src="compare.js?v=11"></script><script src="battle.js?v=22"></script><script src="study.js?v=11"></script>
 </body></html>

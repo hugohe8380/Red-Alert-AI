@@ -8,16 +8,18 @@ const tanks={
   g:{name:'灰熊',cost:700,hp:300,hit:65,rof:60,range:5,speed:7},
   r:{name:'犀牛',cost:900,hp:400,hit:90,rof:65,range:5.75,speed:6}
 }
-const setups={budget:['g','r',9,7],number:['g','r',10,10],rhino:['r','r',10,10],grizzly:['g','g',10,10]}
+const setups={budget:['g','r',9,7],number:['g','r',11,7],rhino:['r','r',10,10],grizzly:['g','g',10,10]}
 function formation(seed=33,setup='budget'){
   const random=rng(seed), units=[], config=setups[setup],counts=config.slice(2)
   for(let team=0;team<2;team++){
     const kind=config[team],spec=tanks[kind]
+    // Keep the six-tank front rank inside the movement bounds, including jitter.
+    const spacing=counts[team]>10?68:73
     for(let i=0;i<counts[team];i++){
       const front=Math.ceil(counts[team]/2),col=i>=front?0:1
       const row=(col?i:i-front)-((col?front:counts[team]-front)-1)/2
       const x=212+col*92-Math.abs(row)*21+random()*24
-      units.push({team,id:units.length,kind,x:team?1000-x:x,y:280+row*73+random()*20-10,
+      units.push({team,id:units.length,kind,x:team?1000-x:x,y:280+row*spacing+random()*20-10,
         hp:spec.hp,cd:0,angle:team?Math.PI:0,body:team?Math.PI:0,target:-1})
     }
   }
