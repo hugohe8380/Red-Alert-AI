@@ -44,3 +44,25 @@ h1{font-size:clamp(33px,4.27vw,62px)}.ladder,.chain{display:grid;grid-template-c
 .marks{font-size:11px}.journal p{font-size:15px}.journal td,.journal th{padding-inline:8px}
 }
 @media(max-width:420px){.journal{padding:14px 10px}.plate text{font-size:22px}#data td{font-size:12px}.plate .fighead span{letter-spacing:0}}
+.lead{grid-template-columns:.87fr 1.13fr;gap:5%}
+.intro p{font-size:clamp(16px,1.2vw,18px);line-height:1.9;margin-bottom:14px}
+.intro .read{margin-top:12px}
+.opening{background:#142a32;color:white;box-shadow:7px 7px #dedbcf;min-width:0}
+.opening .fighead,.opening figcaption{padding:13px 18px}
+.opening .fighead span{color:#ffdc87;font:bold 16px Consolas,monospace}
+.opening figcaption{color:#d4dfdb;font:13px/1.7 "Microsoft YaHei",sans-serif;letter-spacing:0}
+.battle-still{position:relative;background:#8a8157 url('field.png') center 80% / 156.25% 155.5556% no-repeat;container-type:inline-size}
+#moment{width:100%;display:block}
+.callout{position:absolute;left:36%;top:62%;transform:translateY(-50%);background:#172426f2;color:#fff;white-space:nowrap;padding:.38em .72em;border:1px solid #fee888;line-height:1.5;font-size:clamp(11px,2.35cqw,16px);font-weight:bold}
+.callout output{color:#ffea82;font-family:Consolas,monospace}
+.callout:before{content:"";position:absolute;right:100%;top:50%;height:2px;background:#fee888;width:4.4cqw}
+.outcome table{margin-bottom:8px}.outcome tbody th{background:transparent;color:var(--ink);font-weight:500}
+.outcome td{font-weight:700}.outcome .blue-win{color:#255b7c}.outcome .red-win{color:#ad4728}
+.outcome figcaption{color:#59666b;letter-spacing:0;font:14px/1.7 "Microsoft YaHei",sans-serif}
+#strategy .plate{margin:25px 0 36px;padding:4% 5%}
+#strategy .plate svg{margin:10px auto;max-width:620px}
+@media(max-width:1000px){.lead{gap:3%}nav{gap:15px}.opening figcaption{font-size:12px}}
+@media(max-width:800px){.opening{margin-top:26px}.opening .fighead,.opening figcaption{padding:10px 12px}.opening .fighead span{font-size:14px}.intro .read{margin-top:4px}.opening .fighead{font-size:12px}.outcome figcaption{font-size:12px}#strategy .plate{margin-bottom:28px}.eyebrow{letter-spacing:.5px}}
+@media(max-width:375px){.callout{font-size:10px}.outcome td,.outcome th{padding-inline:2px;font-size:12px}}
+
+.intro p{text-wrap:pretty}

@@ -70,3 +70,29 @@ assert.equal(result.csv,read('evaluation.csv'))
 assert.deepEqual(result.total,frozen.totals)
 assert.deepEqual(result.byZone,frozen.byZone)
 console.log('Verified movement, cover, kiting, guards, mining, event times and all 900 evaluation rows.')
+{
+
+// Reproduce the two opening examples. Only the order between seconds 3 and 4 differs.
+const {step,options,basic,observe,tally}=new Function(read('engine.js')+'\n'+read('commander.js')+
+  '\nreturn {step,options,basic,observe,tally}')()
+function opening(seed){
+  const s=detachment(seed,0)
+  while(s.n<30)advance(s,2,frozen.q)
+  if(seed===8001)assert.equal(s.units[2].hp,130)
+  assert.equal(observe(s),seed===8001?'111':'101')
+  assert.equal(bestIndex(frozen.q[observe(s)]),2)
+  return [0,2].map(action=>{
+    const frame=structuredClone(s)
+    while(!finished(frame)){
+      step(frame,[options[frame.n<40?action:0],basic])
+      if(frame.n===31)assert.equal(frame.units[2].kiting,action===2)
+      if(frame.n===40)assert.deepEqual(tally(frame),[7,7])
+      if(frame.n===50&&seed===8001)assert.deepEqual(tally(frame),action===0?[6,6]:[5,7])
+    }
+    return tally(frame)
+  })
+}
+assert.deepEqual(opening(8001),[[3,0],[0,1]])
+assert.deepEqual(opening(8037),[[0,1],[3,0]])
+console.log('Verified the opening scenarios and frozen choices at 3 seconds.')
+}

@@ -1,3 +1,4 @@
+(()=>{
 const links=document.querySelectorAll('aside a[href^="#"]')
 function track(){
   let active=0
@@ -52,3 +53,5 @@ function render(){
 point.addEventListener('input',render)
 state.addEventListener('change',render)
 render()
+
+})()

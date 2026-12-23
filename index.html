@@ -4,32 +4,47 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 怎样学会进退？｜Hugo 的强化学习实验</title>
 <meta name="description" content="以《红色警戒 2》坦克战为例，跟踪 600 场 Q-learning 训练中的一次更新、13 份训练记录和 5 次独立初始化的对照结果。">
-<link rel="stylesheet" href="paper.css?v=12">
+<link rel="stylesheet" href="paper.css?v=13">
 </head>
 <body>
 <header><div class="width"><a class="brand" href="#top"><b>H</b> Hugo 的研究笔记</a>
-<nav><a href="#start">研究问题</a><a href="#method">学习原理</a><a href="#strategy">训练记录</a><a href="#end">测试结果</a></nav>
+<nav><a href="#start">情境引入</a><a href="#question">研究问题</a><a href="#method">学习原理</a><a href="#strategy">训练记录</a><a href="#end">测试结果</a></nav>
 </div></header>
 <main id="top">
 <div class="width lead">
 <div class="intro">
-<div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏与强化学习</div>
-<h1>训练 600 场后，<br>AI 学会了什么<span>？</span></h1>
-<p>我用《红色警戒 2》的坦克战做了一次强化学习实验。AI 从一张空白的评分表开始，学着决定何时进退。它在测试中赢了全部 60 场，却没能超过一条简单的固定规则。</p>
-<a class="read" href="#start">阅读研究过程 <strong>↓</strong></a>
+<div class="eyebrow"><i></i> 第 33 课　 /　 AI 游戏　 ·　 红警 2 坦克战</div>
+<h1>只剩三成血，<br>这时该撤吗<span>？</span></h1>
+<p>你指挥 7 辆蓝方犀牛坦克。开局才 3 秒，前排一辆已挨了三炮，主炮还在装填。红方 7 辆坦克都在。</p>
+<p>现在让前排往后退，能不能保住它？还是该顶住这一秒，让后排赶上来一起开火？</p>
+<a class="read" href="#start">看看两种选择的结果 <strong>↓</strong></a>
 </div>
-<figure class="plate">
-<div class="fighead"><b>训练进度　 /　 验证集场均净值</b><span>FIG. 01</span></div>
-<svg id="curve" viewBox="0 0 600 320" role="img" aria-label="每 50 场验证一次。训练前净值 2535，第 200 场最高 3720，第 600 场为 3255。"></svg>
-<figcaption>每个点都用同样的 60 个开局验证。虚线表示训练前的成绩。</figcaption></figure>
+<figure class="opening">
+<div class="fighead"><b>战场定格　 /　 开局 8001</b><span>00:03.0</span></div>
+<div class="battle-still"><canvas id="moment" width="1280" height="720" role="img" aria-label="模拟对局第 3 秒。左侧蓝方前排第三辆坦克剩余生命 130，正在装填。右侧红方仍有七辆坦克。"></canvas><span class="callout"><output>130 / 400</output>　装填中</span></div>
+<figcaption>模拟对局　·　左蓝右红，黄圈标出受伤的坦克。</figcaption>
+</figure>
 </div>
 <div class="width body">
-<aside><strong>研究目录</strong><a href="#start">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
+<aside><strong>研究目录</strong><a href="#start">引子　该不该撤</a><a href="#question">01　怎样检验学习效果</a><a href="#data">02　从对局到训练样本</a><a href="#method">03　一次 Q 值更新</a><a href="#strategy">04　追踪 600 场训练</a><a href="#end">05　对照实验与复验</a><a href="#flank">06　分兵决策的局限</a><a href="#refs">资料与复现 ↘</a><a class="app" href="lab.html">实际体验 ↗</a></aside>
 <article>
-<section id="start"><label>01　 /　 研究问题</label>
+<section id="start"><label>引子　 /　 同一秒，两种选择</label>
+<h2>把时间拨回第 3 秒</h2>
+<p>我把刚才的局面保存下来，接着打了两遍。第一遍，蓝方继续向前集火。第二遍，我让正在装填的前排坦克趁这段空当往后退，这就是常说的“拉扯”。两遍只改这一秒的命令，从第 4 秒起都继续推进集火。</p>
+<p>刚到第 4 秒时，两边都还是 7 辆，看不出哪条命令更好。又过了一秒，继续推进的蓝方和红方各剩 6 辆。后撤的那一局，蓝方已经损失 2 辆，红方却全都还在。</p>
+<p>打到最后，继续推进的蓝方赢了。可把坦克的起始位置稍微挪动，再试一次，结果恰好反了过来。</p>
+<figure class="outcome">
+<table><thead><tr><th>第 3 秒的命令</th><th>开局 8001</th><th>开局 8037</th></tr></thead>
+<tbody><tr><th scope="row">继续推进</th><td class="blue-win">蓝方剩 3 辆</td><td class="red-win">红方剩 1 辆</td></tr>
+<tr><th scope="row">装填时后撤</th><td class="red-win">红方剩 1 辆</td><td class="blue-win">蓝方剩 3 辆</td></tr></tbody></table>
+<figcaption>只列出终局还留在场上的坦克。两局都由蓝方对阵只攻击最近目标的红方。</figcaption></figure>
+<p>我原本想给坦克写一条简单的命令，开过炮就退，装好弹再回来。但这两局让我换了个问法。</p>
+<blockquote>如果一条命令在不同局面下会带来相反的结果，能不能让 AI 自己从交手的经历中学会，什么时候该退，什么时候该进？</blockquote>
+</section>
+<section id="question"><label>01　 /　 研究问题</label>
 <h2>怎样证明 AI 真的学会了选时机？</h2>
-<p>看《红色警戒 2》的对局时，我注意到一个细节。高手会让刚开过炮的坦克往后退，等炮弹装好再靠近。这个动作叫“装填拉扯”。我可以把倒车的条件写成代码，但我更想知道，<b>只给 AI 几种操作和每秒的得失，它能自己判断什么时候用哪一种吗？</b></p>
-<p>最初，我把学过的 AI 和只会在残血时撤退的规则放在一起比较。AI 赢得更多。可它还多了一种拉扯动作。如果一直用这个新动作也能赢，我凭什么把进步归功于训练？</p>
+<p>我把刚才的两种选择交给 AI，又加了第三种选择，只让残血的坦克后撤，其他车上前补位。每一秒，AI 都能根据眼前的局面重新下令。它没有标准答案，只能从之后的战损中判断这次选择值不值得。</p>
+<p>一开始，我让它和固定使用残血换位的规则比。可 AI 多了装填拉扯这个动作。假如一直用拉扯也能赢，我凭什么把进步归功于训练？</p>
 <blockquote>我让三个对照组各自从头到尾只用一种口令。AI 也只能用这三种口令，但每秒可以重新选一次。这样就能检验切换口令有没有额外价值。</blockquote>
 <div class="ladder"><div><b>01　定义任务</b>12 种状态<small>把局面写成三位数</small></div><div><b>02　开始训练</b>600 场对局<small>用奖励更新评分</small></div><div><b>03　观察变化</b>13 次验证<small>检查策略是否稳定</small></div><div><b>04　冻结策略</b>60 个新开局<small>与固定口令比较</small></div></div>
 <p>网站里的四代指挥官承担不同角色。第一代就近攻击，第二代固定使用残血换位，两者是手写规则。<b>第三代是这次强化学习的研究对象。</b>第四代另做一次分兵实验，检验换了任务后，AI 需要什么信息。</p>
@@ -68,6 +83,10 @@
 <section id="strategy"><label>04　 /　 训练记录</label>
 <h2>训练越久，判断越稳吗？</h2>
 <p>我把原来的训练过程按同一个随机种子重跑一遍，每 50 场保存一次 Q 表。每次暂停学习，让这张表在同一批 60 个验证开局上独立作答。连同训练前的空表，一共留下 13 份记录。验证结果不会写回 Q 表。</p>
+<figure class="plate">
+<div class="fighead"><b>训练进度　 /　 验证集场均净值</b><span>FIG. 01</span></div>
+<svg id="curve" viewBox="0 0 600 320" role="img" aria-label="每 50 场验证一次。训练前净值 2535，第 200 场最高 3720，第 600 场为 3255。"></svg>
+<figcaption>每个点都用同样的 60 个开局验证。虚线表示训练前的成绩。</figcaption></figure>
 <figure class="trace journal" id="journal">
 <label>查阅训练记录　 /　 <output id="episode">第 600 场</output></label>
 <div class="snap"><div><small>验证集场均净值</small><strong id="avg">3,255</strong></div><div><small>已尝试的组合</small><strong id="seen">27 / 36</strong></div><div><small>累计更新</small><strong id="updates">8,982 次</strong></div></div>
@@ -84,6 +103,9 @@
 <p>选状态 <b>101</b>，也就是正面数量不落后、没有残血车、有人正在装填。第 50 场后，AI 会选换位。第 100 场后，它改选推进。第 150 场后，拉扯排到了第一。到第 450 场，换位又以约 7 分的微弱优势反超拉扯。评分快要打平时，一次更新就可能改变选择。</p>
 <p>整张表的表现也有起伏。训练前，三个动作同分，始终选推进，验证净值为 2,535。第 200 场升到 3,720，第 450 场回落到 2,940，最后是 3,255。我保留原定的第 600 场模型做测试，避免事后挑选曲线最高点。</p>
 <blockquote>600 场里，模型更新了 8,982 次，却只试过 36 个组合中的 27 个。切到状态 020，可以看到三条口令全是零。此时它选推进，只因为推进排在第一位。</blockquote>
+<h3>再看开头那两局</h3>
+<p>第 3 秒，8001 号开局有一辆残血车，状态是 <b>111</b>。8037 号开局没有残血车，状态是 <b>101</b>。把上面的进度条拉到第 600 场，分别查看这两行。AI 在两种局面下都选了装填拉扯。尤其在 111 这一行，拉扯只比推进高了不到 1 分。</p>
+<p>开头的对照只改变一秒，之后统一推进。真正测试 AI 时，它每秒都有机会改口。要判断这种自由选择有没有用，得让它指挥完整场，再和固定口令逐局比较。</p>
 <a class="ref" href="lab.html#learn">从空表重新训练 ↗</a>　<a class="ref" download href="learning.csv?v=12">下载逐场验证和测试数据 ↓</a></section>
 <section id="end"><label>05　 /　 对照与复验</label>
 <h2>换一批开局，训练能胜过固定规则吗？</h2>
@@ -142,6 +164,12 @@
 <a href="https://github.com/hugohe8380/Red-Alert-AI">实验代码、字段解释和复现步骤 ↗</a></section>
 </article></div></main>
 <footer class="width">HUGO　 /　 AI 游戏研究笔记 <a href="#top">回到开头 ↑</a></footer>
+<script src="engine.js?v=9"></script>
+<script src="commander.js?v=13"></script>
+<script src="model.js?v=11"></script>
+<script src="armor.js?v=9"></script>
+<script src="vehicles.js?v=9"></script>
+<script src="moment.js?v=13"></script>
 <script src="learning.js?v=12"></script>
-<script src="paper.js?v=12"></script>
+<script src="paper.js?v=13"></script>
 </body></html>
